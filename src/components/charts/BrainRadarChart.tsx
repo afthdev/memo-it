@@ -1,0 +1,137 @@
+import { CATEGORIES, CATEGORY_IDS } from '../../data/categories';
+import type { CategoryId } from '../../types/brain';
+
+interface BrainRadarChartProps {
+  categoryScores: Record<CategoryId, number>;
+  totalBrainScore: number;
+}
+
+export function BrainRadarChart({ categoryScores, totalBrainScore }: BrainRadarChartProps) {
+  const size = 320;
+  const cx = size / 2;
+  const cy = size / 2;
+  const maxRadius = 104;
+
+  const angleFor = (idx: number) => -Math.PI / 2 + (idx * 2 * Math.PI) / CATEGORY_IDS.length;
+
+  const pointAt = (idx: number, ratio: number) => {
+    const angle = angleFor(idx);
+    return {
+      x: cx + Math.cos(angle) * maxRadius * ratio,
+      y: cy + Math.sin(angle) * maxRadius * ratio,
+    };
+  };
+
+  const ringLevels = [0.25, 0.5, 0.75, 1];
+
+  const polygonPoints = CATEGORY_IDS.map((cat, idx) => {
+    const ratio = Math.max(0.06, Math.min(1, categoryScores[cat] / 1000));
+    const p = pointAt(idx, ratio);
+    return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+  }).join(' ');
+
+  return (
+    <div className="radar-wrap">
+      <svg
+        viewBox={`0 0 ${size} ${size}`}
+        className="radar-svg"
+        role="img"
+        aria-label="Cognitive radar chart across 6 brain categories"
+      >
+        <defs>
+          <radialGradient id="memoRadarFill" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stopColor="#818CF8" stopOpacity="0.52" />
+            <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0.16" />
+          </radialGradient>
+        </defs>
+
+        {/* Concentric hexagon rings */}
+        {ringLevels.map((lvl) => {
+          const pts = CATEGORY_IDS.map((_, idx) => {
+            const p = pointAt(idx, lvl);
+            return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+          }).join(' ');
+          return (
+            <polygon
+              key={lvl}
+              points={pts}
+              fill="none"
+              className="radar-ring"
+            />
+          );
+        })}
+
+        {/* Axis spokes */}
+        {CATEGORY_IDS.map((cat, idx) => {
+          const end = pointAt(idx, 1);
+          return (
+            <line
+              key={`axis-${cat}`}
+              x1={cx}
+              y1={cy}
+              x2={end.x}
+              y2={end.y}
+              className="radar-axis"
+            />
+          );
+        })}
+
+        {/* Data polygon */}
+        <polygon
+          points={polygonPoints}
+          fill="url(#memoRadarFill)"
+          stroke="#818CF8"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+        />
+
+        {/* Vertex dots + category labels */}
+        {CATEGORY_IDS.map((cat, idx) => {
+          const meta = CATEGORIES[cat];
+          const score = categoryScores[cat];
+          const ratio = Math.max(0.06, Math.min(1, score / 1000));
+          const dot = pointAt(idx, ratio);
+          const labelPos = pointAt(idx, 1.28);
+
+          return (
+            <g key={`vertex-${cat}`}>
+              <circle
+                cx={dot.x}
+                cy={dot.y}
+                r={5}
+                fill={meta.color}
+                stroke="var(--bg-card)"
+                strokeWidth={2}
+              />
+              <text
+                x={labelPos.x}
+                y={labelPos.y - 4}
+                textAnchor="middle"
+                className="radar-label-name"
+              >
+                {meta.name}
+              </text>
+              <text
+                x={labelPos.x}
+                y={labelPos.y + 12}
+                textAnchor="middle"
+                className="radar-label-score"
+                style={{ fill: meta.colorLight }}
+              >
+                {score}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Center score badge */}
+        <text x={cx} y={cy - 2} textAnchor="middle" className="radar-center-val">
+          {totalBrainScore}
+        </text>
+        <text x={cx} y={cy + 14} textAnchor="middle" className="radar-center-sub">
+          INDEX
+        </text>
+      </svg>
+    </div>
+  );
+}
