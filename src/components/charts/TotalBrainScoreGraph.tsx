@@ -23,11 +23,11 @@ export function TotalBrainScoreGraph({
   const activePoint = points[safeIdx];
 
   const width = 680;
-  const height = 235;
-  const padLeft = 40;
-  const padRight = 18;
+  const height = 244;
+  const padLeft = 44;
+  const padRight = 30;
   const padTop = 18;
-  const padBottom = 32;
+  const padBottom = 36;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
@@ -193,19 +193,21 @@ export function TotalBrainScoreGraph({
 
           {points.map((p, idx) => {
             const cx = xFor(idx);
+            const step = rangeDays === 7 ? 1 : rangeDays === 14 ? 2 : 5;
+            const lastIdx = points.length - 1;
+            const minGapToEnd = rangeDays === 7 ? 1 : rangeDays === 14 ? 2 : 3;
             const showLabel =
-              rangeDays === 7 ||
               idx === 0 ||
-              idx === points.length - 1 ||
-              idx % (rangeDays === 14 ? 2 : 5) === 0;
+              idx === lastIdx ||
+              (idx % step === 0 && lastIdx - idx >= minGapToEnd);
             const slot = plotW / Math.max(1, points.length - 1);
             return (
               <g key={`tot-${p.dateKey}`}>
                 {showLabel && (
                   <text
                     x={cx}
-                    y={height - 8}
-                    textAnchor="middle"
+                    y={height - 10}
+                    textAnchor={idx === lastIdx ? 'end' : idx === 0 ? 'start' : 'middle'}
                     className={`chart-axis-text ${idx === safeIdx ? 'chart-axis-active' : ''}`}
                   >
                     {p.label}

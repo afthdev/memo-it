@@ -90,9 +90,9 @@ export function DailyView({
             <div className="hero-inline-meta">
               <span className="inline-meta-item">
                 <Flame size={15} className="chip-icon-streak" aria-hidden="true" />
-                <strong className="mono-num">{currentStreak}d</strong> streak
+                <strong className="mono-num">{currentStreak}d</strong>
+                <span>streak</span>
               </span>
-              <span className="meta-dot" aria-hidden="true" />
               <button
                 type="button"
                 className="inline-meta-link"
@@ -100,7 +100,7 @@ export function DailyView({
               >
                 <Brain size={15} aria-hidden="true" />
                 <strong className="mono-num">{totalBrainScore}</strong>
-                <span>·</span>
+                <span aria-hidden="true">·</span>
                 <Award size={14} aria-hidden="true" />
                 <span>{tierName}</span>
               </button>

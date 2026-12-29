@@ -18,11 +18,11 @@ import {
 } from '../lib/storage';
 
 describe('Memo-It catalog & daily workout generation', () => {
-  it('provides 12 games spanning all 6 cognitive categories', () => {
-    expect(GAMES).toHaveLength(12);
+  it('provides 42 games spanning all 6 cognitive categories (7 per category)', () => {
+    expect(GAMES).toHaveLength(42);
     for (const cat of CATEGORY_IDS) {
       const count = GAMES.filter((g) => g.category === cat).length;
-      expect(count).toBe(2);
+      expect(count).toBe(7);
     }
   });
 

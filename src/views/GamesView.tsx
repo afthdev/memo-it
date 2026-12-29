@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Clock, Play, RotateCcw, Search, Trophy, X } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { GameArtwork } from '../components/GameArtwork';
-import { CATEGORIES, CATEGORY_IDS, GAMES } from '../data/categories';
-import type { CategoryId, GameId } from '../types/brain';
+import { CATEGORIES, CATEGORY_IDS, GAMES, GAMES_BY_CATEGORY } from '../data/categories';
+import type { CategoryId, GameId, GameMeta } from '../types/brain';
 
 interface GamesViewProps {
   categoryScores: Record<CategoryId, number>;
@@ -21,8 +21,10 @@ export function GamesView({
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>('all');
   const [query, setQuery] = useState('');
 
+  const trimmedQuery = query.trim();
+
   const filteredGames = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     return GAMES.filter((game) => {
       if (selectedCategory !== 'all' && game.category !== selectedCategory) return false;
       if (!q) return true;
@@ -34,9 +36,65 @@ export function GamesView({
         cat.skillLabel.toLowerCase().includes(q)
       );
     });
-  }, [selectedCategory, query]);
+  }, [selectedCategory, trimmedQuery]);
 
-  const hasFilters = selectedCategory !== 'all' || query.trim().length > 0;
+  const hasFilters = selectedCategory !== 'all' || trimmedQuery.length > 0;
+  const showGroupedByCategory = selectedCategory === 'all' && trimmedQuery.length === 0;
+
+  const renderGameCard = (game: GameMeta, idx: number) => {
+    const cat = CATEGORIES[game.category];
+    const best = personalBests[game.id] ?? 0;
+    const inDaily = todayWorkoutIds.includes(game.id);
+
+    return (
+      <article
+        key={game.id}
+        className="game-card stagger-item"
+        style={{
+          ['--cat-color' as string]: cat.color,
+          ['--cat-stage' as string]: `var(--cat-${game.category}-stage)`,
+          ['--stagger-index' as string]: Math.min(idx, 6),
+        }}
+      >
+        <div className="game-card-stage">
+          {inDaily && <span className="daily-tag">Today&apos;s Daily</span>}
+          <GameArtwork gameId={game.id} className="game-card-artwork" />
+        </div>
+
+        <div className="game-card-body">
+          <span
+            className="game-card-cat"
+            style={{ color: `var(--cat-${game.category}-text)` }}
+          >
+            {cat.name} · {cat.skillLabel}
+          </span>
+
+          <h3 className="game-card-title">{game.title}</h3>
+          <p className="game-card-tagline">{game.tagline}</p>
+
+          <div className="game-card-meta">
+            <span className="meta-chip">
+              <Clock size={13} aria-hidden="true" />
+              <span className="mono-num">~{game.estimatedSec}s</span>
+            </span>
+            <span className="meta-chip">
+              <Trophy size={13} aria-hidden="true" /> Best{' '}
+              <strong className="mono-num">{best > 0 ? best : '—'}</strong>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className={`btn btn-block game-card-btn ${inDaily ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => onLaunchGame(game.id, inDaily)}
+          >
+            <Play size={14} fill="currentColor" aria-hidden="true" />
+            Play Now
+          </button>
+        </div>
+      </article>
+    );
+  };
 
   return (
     <div className="view-stack">
@@ -47,7 +105,7 @@ export function GamesView({
           </p>
           <h1>Brain Games Library</h1>
           <p className="catalog-subtitle">
-            Twelve interactive exercises across all six cognitive domains.
+            {GAMES.length} interactive exercises across all {CATEGORY_IDS.length} cognitive domains.
           </p>
         </div>
 
@@ -73,7 +131,7 @@ export function GamesView({
         </label>
       </div>
 
-      {/* Category Filter Pills */}
+      {/* Category Filter Pills (clean wrapping — zero awkward clipping) */}
       <div className="category-strip" role="tablist" aria-label="Game categories">
         <button
           type="button"
@@ -89,6 +147,7 @@ export function GamesView({
         {CATEGORY_IDS.map((catId) => {
           const cat = CATEGORIES[catId];
           const active = selectedCategory === catId;
+          const gameCount = GAMES_BY_CATEGORY[catId].length;
           return (
             <button
               key={catId}
@@ -114,70 +173,103 @@ export function GamesView({
                 aria-hidden="true"
               />
               <span>{cat.name}</span>
-              <span className="cat-tab-score mono-num">{categoryScores[catId]}</span>
+              <span className="cat-tab-count mono-num">{gameCount}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Illustrated Games Grid */}
-      {filteredGames.length > 0 ? (
-        <div className="games-catalog-grid">
-          {filteredGames.map((game, idx) => {
-            const cat = CATEGORIES[game.category];
-            const best = personalBests[game.id] ?? 0;
-            const inDaily = todayWorkoutIds.includes(game.id);
-
-            return (
-              <article
-                key={game.id}
-                className="game-card stagger-item"
-                style={{
-                  ['--cat-color' as string]: cat.color,
-                  ['--cat-stage' as string]: `var(--cat-${game.category}-stage)`,
-                  ['--stagger-index' as string]: idx,
-                }}
-              >
-                <div className="game-card-stage">
-                  {inDaily && <span className="daily-tag">Today&apos;s Daily</span>}
-                  <GameArtwork gameId={game.id} className="game-card-artwork" />
-                </div>
-
-                <div className="game-card-body">
-                  <span
-                    className="game-card-cat"
-                    style={{ color: `var(--cat-${game.category}-text)` }}
-                  >
-                    {cat.name} · {cat.skillLabel}
-                  </span>
-
-                  <h3 className="game-card-title">{game.title}</h3>
-                  <p className="game-card-tagline">{game.tagline}</p>
-
-                  <div className="game-card-meta">
-                    <span className="meta-chip">
-                      <Clock size={13} aria-hidden="true" />
-                      <span className="mono-num">~{game.estimatedSec}s</span>
-                    </span>
-                    <span className="meta-chip">
-                      <Trophy size={13} aria-hidden="true" /> Best{' '}
-                      <strong className="mono-num">{best > 0 ? best : '—'}</strong>
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className={`btn btn-block game-card-btn ${inDaily ? 'btn-primary' : 'btn-secondary'}`}
-                    onClick={() => onLaunchGame(game.id, inDaily)}
-                  >
-                    <Play size={14} fill="currentColor" aria-hidden="true" />
-                    Play Now
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+      {/* Active Category Domain Banner */}
+      {selectedCategory !== 'all' && (
+        <div
+          className="category-focus-banner"
+          style={{
+            ['--cat-color' as string]: CATEGORIES[selectedCategory].color,
+            ['--cat-stage' as string]: `var(--cat-${selectedCategory}-stage)`,
+          }}
+        >
+          <div className="category-focus-left">
+            <span
+              className="category-focus-icon"
+              style={{
+                backgroundColor: `var(--cat-${selectedCategory}-stage)`,
+                color: `var(--cat-${selectedCategory}-text)`,
+              }}
+              aria-hidden="true"
+            >
+              <CategoryIcon category={selectedCategory} size={18} />
+            </span>
+            <div>
+              <h2>{CATEGORIES[selectedCategory].name}</h2>
+              <p>{CATEGORIES[selectedCategory].description}</p>
+            </div>
+          </div>
+          <div className="category-focus-score">
+            <span>Domain Rating</span>
+            <strong
+              className="mono-num"
+              style={{ color: `var(--cat-${selectedCategory}-text)` }}
+            >
+              {categoryScores[selectedCategory]}
+              <small> / 1000</small>
+            </strong>
+          </div>
         </div>
+      )}
+
+      {/* Illustrated Games Grid (grouped cleanly by domain when viewing All) */}
+      {filteredGames.length > 0 ? (
+        showGroupedByCategory ? (
+          <div className="catalog-groups">
+            {CATEGORY_IDS.map((catId) => {
+              const cat = CATEGORIES[catId];
+              const catGames = GAMES_BY_CATEGORY[catId];
+              return (
+                <section key={catId} className="catalog-group-section" aria-label={`${cat.name} games`}>
+                  <div className="catalog-group-head">
+                    <div className="catalog-group-title">
+                      <span
+                        className="catalog-group-icon"
+                        style={{
+                          backgroundColor: `var(--cat-${catId}-stage)`,
+                          color: `var(--cat-${catId}-text)`,
+                        }}
+                        aria-hidden="true"
+                      >
+                        <CategoryIcon category={catId} size={17} />
+                      </span>
+                      <div>
+                        <h2>{cat.name}</h2>
+                        <p>{cat.description}</p>
+                      </div>
+                    </div>
+                    <div className="catalog-group-meta">
+                      <span className="progress-pill mono-num">
+                        {catGames.length} games
+                      </span>
+                      <span
+                        className="catalog-rating-pill mono-num"
+                        style={{
+                          backgroundColor: `var(--cat-${catId}-stage)`,
+                          color: `var(--cat-${catId}-text)`,
+                        }}
+                      >
+                        Score {categoryScores[catId]}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="games-catalog-grid">
+                    {catGames.map((game, idx) => renderGameCard(game, idx))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="games-catalog-grid">
+            {filteredGames.map((game, idx) => renderGameCard(game, idx))}
+          </div>
+        )
       ) : (
         <div className="empty-card">
           <p>

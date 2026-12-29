@@ -7,10 +7,11 @@ interface BrainRadarChartProps {
 }
 
 export function BrainRadarChart({ categoryScores, totalBrainScore }: BrainRadarChartProps) {
-  const size = 320;
-  const cx = size / 2;
-  const cy = size / 2;
-  const maxRadius = 104;
+  const width = 368;
+  const height = 340;
+  const cx = width / 2;
+  const cy = height / 2;
+  const maxRadius = 100;
 
   const angleFor = (idx: number) => -Math.PI / 2 + (idx * 2 * Math.PI) / CATEGORY_IDS.length;
 
@@ -33,7 +34,7 @@ export function BrainRadarChart({ categoryScores, totalBrainScore }: BrainRadarC
   return (
     <div className="radar-wrap">
       <svg
-        viewBox={`0 0 ${size} ${size}`}
+        viewBox={`0 0 ${width} ${height}`}
         className="radar-svg"
         role="img"
         aria-label="Cognitive radar chart across 6 brain categories"
@@ -91,7 +92,7 @@ export function BrainRadarChart({ categoryScores, totalBrainScore }: BrainRadarC
           const score = categoryScores[cat];
           const ratio = Math.max(0.06, Math.min(1, score / 1000));
           const dot = pointAt(idx, ratio);
-          const labelPos = pointAt(idx, 1.28);
+          const labelPos = pointAt(idx, 1.32);
 
           return (
             <g key={`vertex-${cat}`}>

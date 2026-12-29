@@ -14,24 +14,35 @@ describe('Memo-It PWA App UI', () => {
     expect(screen.getByText(/Daily Score by Category/i)).toBeInTheDocument();
   });
 
-  it('shows all 12 games in All Games tab and filters by category', () => {
+  it('shows all 42 games in All Games tab and filters by category', () => {
     render(<App />);
     const gamesTab = screen.getAllByRole('button', { name: /All Games|Games/i })[0];
     fireEvent.click(gamesTab);
 
     expect(screen.getByText('Brain Games Library')).toBeInTheDocument();
     expect(screen.getByText('Pattern Matrix')).toBeInTheDocument();
+    expect(screen.getByText('Digit Span')).toBeInTheDocument();
     expect(screen.getByText('Speed Arithmetic')).toBeInTheDocument();
+    expect(screen.getByText('Operator Forge')).toBeInTheDocument();
     expect(screen.getByText('Stroop Clash')).toBeInTheDocument();
+    expect(screen.getByText('Flanker Flow')).toBeInTheDocument();
     expect(screen.getByText('Pattern Sequence')).toBeInTheDocument();
+    expect(screen.getByText('Matrix Logic')).toBeInTheDocument();
     expect(screen.getByText('Flash Reflex')).toBeInTheDocument();
+    expect(screen.getByText('Cipher Key')).toBeInTheDocument();
     expect(screen.getByText('Word Scramble')).toBeInTheDocument();
+    expect(screen.getByText('Analogy Bridge')).toBeInTheDocument();
 
-    // Filter to Math only (2 games)
+    // Filter to Math only (7 games)
     const mathTab = screen.getByRole('tab', { name: /Math/i });
     fireEvent.click(mathTab);
     expect(screen.getByText('Speed Arithmetic')).toBeInTheDocument();
     expect(screen.getByText('Number Balance')).toBeInTheDocument();
+    expect(screen.getByText('Operator Forge')).toBeInTheDocument();
+    expect(screen.getByText('Fraction Forge')).toBeInTheDocument();
+    expect(screen.getByText('Sum Grid')).toBeInTheDocument();
+    expect(screen.getByText('Percent Pulse')).toBeInTheDocument();
+    expect(screen.getByText('Estimate Rush')).toBeInTheDocument();
     expect(screen.queryByText('Word Scramble')).not.toBeInTheDocument();
   });
 
@@ -95,13 +106,13 @@ describe('Memo-It PWA App UI', () => {
     expect(within(logicDialog).getByRole('img', { name: /Number sequence:/i })).toBeInTheDocument();
   });
 
-  it('renders every single one of the 12 visual vector games without runtime errors', () => {
+  it('renders every single one of the 42 visual vector games without runtime errors', () => {
     render(<App />);
     const gamesTab = screen.getAllByRole('button', { name: /All Games|Games/i })[0];
     fireEvent.click(gamesTab);
 
     const playButtons = screen.getAllByRole('button', { name: /Play Now/i });
-    expect(playButtons).toHaveLength(12);
+    expect(playButtons).toHaveLength(42);
 
     for (let i = 0; i < playButtons.length; i += 1) {
       const currentButtons = screen.getAllByRole('button', { name: /Play Now/i });

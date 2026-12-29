@@ -31,11 +31,11 @@ export function DailyCategoryGraph({
   const selectedPoint = points[safeIdx];
 
   const width = 680;
-  const height = 250;
-  const padLeft = 40;
-  const padRight = 18;
+  const height = 258;
+  const padLeft = 44;
+  const padRight = 30;
   const padTop = 18;
-  const padBottom = 34;
+  const padBottom = 36;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
@@ -56,16 +56,20 @@ export function DailyCategoryGraph({
     activeCategory === 'all' ? CATEGORY_IDS : [activeCategory];
 
   const dailyLinePath = useMemo(() => {
-    const valid: string[] = [];
+    const segs: string[] = [];
+    let drawing = false;
     points.forEach((p, idx) => {
       const value =
         activeCategory === 'all' ? p.dailyScore : (p.byCategory[activeCategory] ?? 0);
       if (value > 0) {
-        const cmd = valid.length === 0 ? 'M' : 'L';
-        valid.push(`${cmd} ${xForIndex(idx).toFixed(1)} ${yForScore(value).toFixed(1)}`);
+        const cmd = drawing ? 'L' : 'M';
+        segs.push(`${cmd} ${xForIndex(idx).toFixed(1)} ${yForScore(value).toFixed(1)}`);
+        drawing = true;
+      } else {
+        drawing = false;
       }
     });
-    return valid.join(' ');
+    return segs.join(' ');
   }, [points, activeCategory]);
 
   return (
@@ -314,11 +318,13 @@ export function DailyCategoryGraph({
           {/* X-axis labels & keyboard-accessible hit targets */}
           {points.map((point, idx) => {
             const cx = xForIndex(idx);
+            const step = rangeDays === 7 ? 1 : rangeDays === 14 ? 2 : 5;
+            const lastIdx = points.length - 1;
+            const minGapToEnd = rangeDays === 7 ? 1 : rangeDays === 14 ? 2 : 3;
             const showLabel =
-              rangeDays === 7 ||
               idx === 0 ||
-              idx === points.length - 1 ||
-              idx % (rangeDays === 14 ? 2 : 5) === 0;
+              idx === lastIdx ||
+              (idx % step === 0 && lastIdx - idx >= minGapToEnd);
             return (
               <g key={`hit-${point.dateKey}`}>
                 {showLabel && (

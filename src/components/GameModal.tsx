@@ -157,19 +157,21 @@ export function GameModal({
         {/* Top Bar */}
         <header className="game-modal-header">
           <div className="game-modal-title-group">
-            <span
-              className="cat-badge"
-              style={{
-                backgroundColor: `${category.color}1E`,
-                color: catTextColor,
-                borderColor: `${category.color}55`,
-              }}
-            >
-              <CategoryIcon category={game.category} size={14} aria-hidden="true" />
-              {category.name}
-            </span>
+            <div className="game-modal-badges">
+              <span
+                className="cat-badge"
+                style={{
+                  backgroundColor: `${category.color}1E`,
+                  color: catTextColor,
+                  borderColor: `${category.color}55`,
+                }}
+              >
+                <CategoryIcon category={game.category} size={14} aria-hidden="true" />
+                {category.name}
+              </span>
+              {isDaily && <span className="daily-tag">Daily</span>}
+            </div>
             <h2>{game.title}</h2>
-            {isDaily && <span className="daily-tag">Daily</span>}
           </div>
 
           <div className="game-modal-actions">

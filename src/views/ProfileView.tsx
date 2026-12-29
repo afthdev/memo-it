@@ -454,64 +454,68 @@ export function ProfileView({
           </div>
         </div>
 
-        <div className="settings-grid">
-          <button
-            type="button"
-            className="setting-btn"
-            onClick={() =>
-              onUpdateProfile({ theme: store.profile.theme === 'dark' ? 'light' : 'dark' })
-            }
-          >
-            {store.profile.theme === 'dark' ? (
-              <Sun size={17} aria-hidden="true" />
-            ) : (
-              <Moon size={17} aria-hidden="true" />
-            )}
-            <span>
-              Theme: <strong>{store.profile.theme === 'dark' ? 'Dark' : 'Light'}</strong>
-            </span>
-          </button>
+        <div className="settings-sections">
+          <div className="settings-row settings-row-prefs">
+            <button
+              type="button"
+              className="setting-btn"
+              onClick={() =>
+                onUpdateProfile({ theme: store.profile.theme === 'dark' ? 'light' : 'dark' })
+              }
+            >
+              {store.profile.theme === 'dark' ? (
+                <Sun size={17} aria-hidden="true" />
+              ) : (
+                <Moon size={17} aria-hidden="true" />
+              )}
+              <span>
+                Theme: <strong>{store.profile.theme === 'dark' ? 'Dark' : 'Light'}</strong>
+              </span>
+            </button>
 
-          <button
-            type="button"
-            className="setting-btn"
-            onClick={() => onUpdateProfile({ soundEnabled: !store.profile.soundEnabled })}
-          >
-            {store.profile.soundEnabled ? (
-              <Volume2 size={17} aria-hidden="true" />
-            ) : (
-              <VolumeX size={17} aria-hidden="true" />
-            )}
-            <span>
-              Sound: <strong>{store.profile.soundEnabled ? 'On' : 'Muted'}</strong>
-            </span>
-          </button>
+            <button
+              type="button"
+              className="setting-btn"
+              onClick={() => onUpdateProfile({ soundEnabled: !store.profile.soundEnabled })}
+            >
+              {store.profile.soundEnabled ? (
+                <Volume2 size={17} aria-hidden="true" />
+              ) : (
+                <VolumeX size={17} aria-hidden="true" />
+              )}
+              <span>
+                Sound: <strong>{store.profile.soundEnabled ? 'On' : 'Muted'}</strong>
+              </span>
+            </button>
+          </div>
 
-          <button
-            type="button"
-            className="setting-btn"
-            onClick={() => {
-              onLoadSampleData();
-              showNotice('Loaded 14-day sample training history.');
-            }}
-          >
-            <Sparkles size={17} aria-hidden="true" />
-            <span>Load 14-Day Sample Graph</span>
-          </button>
+          <div className="settings-row settings-row-data">
+            <button
+              type="button"
+              className="setting-btn"
+              onClick={() => {
+                onLoadSampleData();
+                showNotice('Loaded 14-day sample training history.');
+              }}
+            >
+              <Sparkles size={17} aria-hidden="true" />
+              <span>Load 14-Day Sample Graph</span>
+            </button>
 
-          <button type="button" className="setting-btn" onClick={handleExportJson}>
-            <Download size={17} aria-hidden="true" />
-            <span>Export JSON Backup</span>
-          </button>
+            <button type="button" className="setting-btn" onClick={handleExportJson}>
+              <Download size={17} aria-hidden="true" />
+              <span>Export JSON Backup</span>
+            </button>
 
-          <button
-            type="button"
-            className="setting-btn setting-btn-danger"
-            onClick={() => setConfirmReset(true)}
-          >
-            <Trash2 size={17} aria-hidden="true" />
-            <span>Reset All Progress</span>
-          </button>
+            <button
+              type="button"
+              className="setting-btn setting-btn-danger"
+              onClick={() => setConfirmReset(true)}
+            >
+              <Trash2 size={17} aria-hidden="true" />
+              <span>Reset All Progress</span>
+            </button>
+          </div>
         </div>
 
         <p className="privacy-footnote">

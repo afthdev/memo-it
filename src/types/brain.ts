@@ -7,18 +7,54 @@ export type CategoryId =
   | 'language';
 
 export type GameId =
+  // Memory (7)
   | 'pattern-matrix'
   | 'sequence-echo'
+  | 'number-span'
+  | 'memory-pairs'
+  | 'n-back-pulse'
+  | 'path-recall'
+  | 'icon-vault'
+  // Math (7)
   | 'speed-arithmetic'
   | 'number-balance'
+  | 'missing-operator'
+  | 'fraction-sprint'
+  | 'target-sum'
+  | 'percent-pulse'
+  | 'estimate-rush'
+  // Focus (7)
   | 'stroop-clash'
   | 'odd-signal'
+  | 'flanker-arrows'
+  | 'go-no-go'
+  | 'visual-search'
+  | 'orbit-track'
+  | 'schulte-grid'
+  // Logic (7)
   | 'pattern-sequence'
   | 'rule-switch'
+  | 'matrix-logic'
+  | 'syllogism-check'
+  | 'mental-rotation'
+  | 'tower-stack'
+  | 'circuit-gates'
+  // Speed (7)
   | 'flash-reflex'
   | 'symbol-sprint'
+  | 'symbol-digit'
+  | 'twin-check'
+  | 'color-tap'
+  | 'direction-dash'
+  | 'sort-rush'
+  // Language (7)
   | 'word-scramble'
-  | 'synonym-clash';
+  | 'synonym-clash'
+  | 'word-analogy'
+  | 'odd-word'
+  | 'spelling-guard'
+  | 'letter-link'
+  | 'context-fill';
 
 export type Difficulty = 'casual' | 'standard' | 'intense';
 
