@@ -3,12 +3,81 @@ import { clampScore } from '../lib/scoring';
 import { sound } from '../lib/sound';
 import { difficultyMultiplier, type ActiveGameProps } from './types';
 
-const PADS = [
-  { id: 0, label: 'Alpha', color: '#6366F1', glow: 'rgba(99, 102, 241, 0.55)' },
-  { id: 1, label: 'Beta', color: '#10B981', glow: 'rgba(16, 185, 129, 0.55)' },
-  { id: 2, label: 'Gamma', color: '#F59E0B', glow: 'rgba(245, 158, 11, 0.55)' },
-  { id: 3, label: 'Delta', color: '#F43F5E', glow: 'rgba(244, 63, 94, 0.55)' },
+interface ResonancePad {
+  id: number;
+  label: string;
+  color: string;
+  tint: string;
+  motif: 'circle' | 'triangle' | 'diamond' | 'square';
+}
+
+const PADS: ResonancePad[] = [
+  { id: 0, label: 'Alpha', color: '#3F51B5', tint: 'rgba(63, 81, 181, 0.16)', motif: 'circle' },
+  { id: 1, label: 'Beta', color: '#15803D', tint: 'rgba(21, 128, 61, 0.16)', motif: 'triangle' },
+  { id: 2, label: 'Gamma', color: '#D97706', tint: 'rgba(217, 119, 6, 0.16)', motif: 'diamond' },
+  { id: 3, label: 'Delta', color: '#DC2626', tint: 'rgba(220, 38, 38, 0.16)', motif: 'square' },
 ];
+
+function PadMotifSvg({ motif, active }: { motif: ResonancePad['motif']; active: boolean }) {
+  const stroke = active ? '#FFFFFF' : 'currentColor';
+  return (
+    <svg viewBox="0 0 48 48" className="echo-motif-svg" aria-hidden="true">
+      {active && (
+        <circle
+          cx="24"
+          cy="24"
+          r="20"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity="0.45"
+          strokeWidth="2"
+          className="echo-ripple-ring"
+        />
+      )}
+      {motif === 'circle' && (
+        <>
+          <circle cx="24" cy="24" r="12" fill="none" stroke={stroke} strokeWidth="3" />
+          <circle cx="24" cy="24" r="4.5" fill={stroke} />
+        </>
+      )}
+      {motif === 'triangle' && (
+        <polygon
+          points="24,11 36,34 12,34"
+          fill={active ? '#FFFFFF' : 'none'}
+          fillOpacity={active ? 0.25 : 0}
+          stroke={stroke}
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+      )}
+      {motif === 'diamond' && (
+        <polygon
+          points="24,10 37,24 24,38 11,24"
+          fill={active ? '#FFFFFF' : 'none'}
+          fillOpacity={active ? 0.25 : 0}
+          stroke={stroke}
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+      )}
+      {motif === 'square' && (
+        <>
+          <rect
+            x="13"
+            y="13"
+            width="22"
+            height="22"
+            rx="4.5"
+            fill="none"
+            stroke={stroke}
+            strokeWidth="3"
+          />
+          <rect x="20" y="20" width="8" height="8" rx="1.5" fill={stroke} />
+        </>
+      )}
+    </svg>
+  );
+}
 
 export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: ActiveGameProps) {
   const maxRounds = 10;
@@ -24,6 +93,7 @@ export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: Active
   ]);
   const [phase, setPhase] = useState<'watching' | 'input' | 'feedback'>('watching');
   const [litPad, setLitPad] = useState<number | null>(null);
+  const [playStepIdx, setPlayStepIdx] = useState<number>(-1);
   const [inputIndex, setInputIndex] = useState(0);
   const [round, setRound] = useState(1);
   const [lives, setLives] = useState(maxLives);
@@ -32,7 +102,7 @@ export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: Active
   const [bestStreak, setBestStreak] = useState(0);
   const [correctInputs, setCorrectInputs] = useState(0);
   const [totalInputs, setTotalInputs] = useState(0);
-  const [statusMsg, setStatusMsg] = useState('Watch the sequence...');
+  const [statusMsg, setStatusMsg] = useState('Watch & listen to the resonance...');
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -57,6 +127,7 @@ export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: Active
       clearTimers();
       setPhase('watching');
       setInputIndex(0);
+      setPlayStepIdx(-1);
       setStatusMsg('Watch & listen closely...');
 
       const baseStepMs =
@@ -67,6 +138,7 @@ export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: Active
         const startDelay = 450 + i * stepMs;
         const t1 = window.setTimeout(() => {
           setLitPad(padId);
+          setPlayStepIdx(i);
           sound.pad(padId);
         }, startDelay);
         const t2 = window.setTimeout(() => {
@@ -77,6 +149,7 @@ export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: Active
 
       const doneTimer = window.setTimeout(() => {
         setLitPad(null);
+        setPlayStepIdx(-1);
         setPhase('input');
         setStatusMsg(`Repeat all ${seq.length} pads in order`);
       }, 450 + seq.length * stepMs + 120);
@@ -121,7 +194,7 @@ export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: Active
     if (phase !== 'input') return;
 
     setLitPad(padId);
-    const t = window.setTimeout(() => setLitPad(null), 180);
+    const t = window.setTimeout(() => setLitPad(null), 190);
     timersRef.current.push(t);
 
     const nextTotal = totalInputs + 1;
@@ -165,7 +238,14 @@ export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: Active
 
       const retryTimer = window.setTimeout(() => {
         if (nextLives <= 0) {
-          finishGame(score, correctInputs, nextTotal, bestStreak, Math.max(0, sequence.length - 1), round - 1);
+          finishGame(
+            score,
+            correctInputs,
+            nextTotal,
+            bestStreak,
+            Math.max(0, sequence.length - 1),
+            round - 1,
+          );
         } else {
           playSequence(sequence);
         }
@@ -174,45 +254,92 @@ export function SequenceEchoGame({ difficulty, onComplete, onHudChange }: Active
     }
   };
 
+  const activeColor = litPad !== null ? PADS[litPad].color : 'var(--border-strong)';
+
   return (
     <div className="game-stage">
       <div className="game-banner">{statusMsg}</div>
 
       <div className="echo-progress-dots" aria-label="Sequence progress">
-        {sequence.map((_, idx) => (
-          <span
-            key={idx}
-            className={`echo-dot ${
-              phase === 'input' && idx < inputIndex
-                ? 'echo-dot-done'
-                : phase === 'input' && idx === inputIndex
-                  ? 'echo-dot-next'
-                  : ''
-            }`}
-          />
-        ))}
-      </div>
-
-      <div className="echo-pad-grid">
-        {PADS.map((pad) => {
-          const active = litPad === pad.id;
+        {sequence.map((_, idx) => {
+          const isPlayingNow = phase === 'watching' && idx === playStepIdx;
+          const isDone = phase === 'input' && idx < inputIndex;
+          const isNext = phase === 'input' && idx === inputIndex;
           return (
-            <button
-              key={pad.id}
-              type="button"
-              className={`echo-pad ${active ? 'echo-pad-lit' : ''}`}
-              style={{
-                ['--pad-color' as string]: pad.color,
-                ['--pad-glow' as string]: pad.glow,
-              }}
-              onClick={() => handlePadPress(pad.id)}
-              disabled={phase !== 'input'}
-              aria-label={`Echo pad ${pad.label}`}
-            >
-              <span className="echo-pad-label">{pad.id + 1}</span>
-            </button>
+            <span
+              key={idx}
+              className={`echo-dot ${
+                isDone
+                  ? 'echo-dot-done'
+                  : isNext || isPlayingNow
+                    ? 'echo-dot-next'
+                    : ''
+              }`}
+              style={isPlayingNow && litPad !== null ? { backgroundColor: PADS[litPad].color } : undefined}
+            />
           );
         })}
+      </div>
+
+      {/* Sculptural 4-pad resonance console with live acoustic core */}
+      <div className="echo-console">
+        <div className="echo-pad-grid">
+          {PADS.map((pad) => {
+            const active = litPad === pad.id;
+            return (
+              <button
+                key={pad.id}
+                type="button"
+                className={`echo-pad echo-pad-${pad.id} ${active ? 'echo-pad-lit' : ''}`}
+                style={{
+                  ['--pad-color' as string]: pad.color,
+                  ['--pad-tint' as string]: pad.tint,
+                }}
+                onClick={() => handlePadPress(pad.id)}
+                disabled={phase !== 'input'}
+                aria-label={`Echo pad ${pad.label}`}
+              >
+                <PadMotifSvg motif={pad.motif} active={active} />
+                <span className="echo-pad-key mono-num">{pad.id + 1}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Central acoustic status hub */}
+        <div
+          className={`echo-hub ${litPad !== null ? 'echo-hub-active' : ''}`}
+          style={{ borderColor: activeColor }}
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 56 56" className="echo-hub-svg">
+            <circle
+              cx="28"
+              cy="28"
+              r="21"
+              fill="none"
+              stroke={activeColor}
+              strokeOpacity="0.28"
+              strokeWidth="2"
+              strokeDasharray="4 4"
+            />
+            {litPad !== null ? (
+              <circle cx="28" cy="28" r="11" fill={activeColor} className="art-pulse-core" />
+            ) : (
+              <text
+                x="28"
+                y="32"
+                textAnchor="middle"
+                fill="var(--text-secondary)"
+                fontSize="10"
+                fontWeight="800"
+                letterSpacing="0.06em"
+              >
+                {phase === 'watching' ? 'WATCH' : phase === 'input' ? 'ECHO' : 'SYNC'}
+              </text>
+            )}
+          </svg>
+        </div>
       </div>
     </div>
   );

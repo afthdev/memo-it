@@ -2,14 +2,13 @@ import {
   ArrowRight,
   Award,
   Brain,
-  CheckCircle2,
+  Check,
   Flame,
   Play,
-  Sparkles,
-  Target,
   Trophy,
 } from 'lucide-react';
-import { CategoryIcon } from '../components/CategoryIcon';
+import { DailyConstellation } from '../components/DailyConstellation';
+import { GameArtwork } from '../components/GameArtwork';
 import { DailyCategoryGraph } from '../components/charts/DailyCategoryGraph';
 import { CATEGORIES, GAMES_BY_ID } from '../data/categories';
 import type { DailyGraphPoint, DailyRecord, GameId } from '../types/brain';
@@ -41,7 +40,6 @@ export function DailyView({
 }: DailyViewProps) {
   const totalCount = todayRecord.workoutGameIds.length;
   const completedCount = todayRecord.completedGameIds.length;
-  const progressRatio = totalCount > 0 ? completedCount / totalCount : 0;
   const isComplete = completedCount >= totalCount;
 
   const nextGameId =
@@ -49,36 +47,67 @@ export function DailyView({
     todayRecord.workoutGameIds[0];
   const nextGame = GAMES_BY_ID[nextGameId];
 
-  // Progress Ring SVG math
-  const radius = 48;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - progressRatio);
-
   return (
     <div className="view-stack">
-      {/* Daily Hero Command Card */}
+      {/* Editorial Daily Edition Hero (NYT Games + Brilliant minimalist rhythm) */}
       <section className="daily-hero-card" aria-label="Today's brain training overview">
         <div className="daily-hero-left">
-          <div className="daily-hero-eyebrow">
-            <Sparkles size={14} aria-hidden="true" />
-            <span>Daily Brain Training · {todayFormatted}</span>
+          <div className="daily-edition-kicker">
+            <span className="edition-dot" aria-hidden="true" />
+            <span>Daily Brain Training</span>
+            <span className="kicker-sep" aria-hidden="true">/</span>
+            <time>{todayFormatted}</time>
           </div>
 
           <h1 className="daily-hero-title">
             {isComplete
-              ? 'Daily Workout Complete!'
+              ? 'Daily Workout Complete'
               : completedCount === 0
-                ? 'Ready for Today’s 6-Category Challenge?'
-                : `Keep Going — ${totalCount - completedCount} Games Left Today`}
+                ? 'Today’s Mind Workout'
+                : `${totalCount - completedCount} ${totalCount - completedCount === 1 ? 'game' : 'games'} left today`}
           </h1>
 
           <p className="daily-hero-desc">
             {isComplete
-              ? 'You trained all six cognitive domains today. Replay any game to push your Daily Score even higher.'
-              : 'Complete one curated game across Memory, Math, Focus, Logic, Speed, and Language to build your Daily Brain Score.'}
+              ? 'All six cognitive domains trained today. Replay any game below to sharpen your daily score.'
+              : 'Six bite-sized visual challenges across Memory, Math, Focus, Logic, Speed, and Language.'}
           </p>
 
-          {/* 6-Domain Live Circuit Dots */}
+          <div className="daily-hero-actions">
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => onLaunchGame(nextGameId, true)}
+            >
+              <Play size={16} fill="currentColor" aria-hidden="true" />
+              {isComplete
+                ? `Boost ${nextGame.title}`
+                : completedCount === 0
+                  ? 'Start Daily Training'
+                  : `Continue · ${nextGame.title}`}
+            </button>
+
+            <div className="hero-inline-meta">
+              <span className="inline-meta-item">
+                <Flame size={15} className="chip-icon-streak" aria-hidden="true" />
+                <strong className="mono-num">{currentStreak}d</strong> streak
+              </span>
+              <span className="meta-dot" aria-hidden="true" />
+              <button
+                type="button"
+                className="inline-meta-link"
+                onClick={onOpenProfile}
+              >
+                <Brain size={15} aria-hidden="true" />
+                <strong className="mono-num">{totalBrainScore}</strong>
+                <span>·</span>
+                <Award size={14} aria-hidden="true" />
+                <span>{tierName}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Compact 6-Domain Circuit Strip */}
           <div className="hero-domain-strip" aria-label="Today's 6 cognitive domains progress">
             {todayRecord.workoutGameIds.map((gameId) => {
               const game = GAMES_BY_ID[gameId];
@@ -96,128 +125,26 @@ export function DailyView({
                 >
                   <span
                     className="domain-chip-dot"
-                    style={{ backgroundColor: done ? '#10B981' : cat.color }}
+                    style={{ backgroundColor: cat.color }}
                     aria-hidden="true"
                   />
-                  <span>{cat.shortName}</span>
+                  <span>{cat.name}</span>
+                  {done && <Check size={12} strokeWidth={2.8} aria-hidden="true" />}
                 </button>
               );
             })}
           </div>
-
-          <div className="daily-hero-actions">
-            <button
-              type="button"
-              className="btn btn-primary btn-lg"
-              onClick={() => onLaunchGame(nextGameId, true)}
-            >
-              <Play size={18} aria-hidden="true" />
-              {isComplete
-                ? `Boost ${nextGame.title}`
-                : completedCount === 0
-                  ? 'Start Daily Training'
-                  : `Continue: ${nextGame.title}`}
-            </button>
-            <div className="streak-pill-hero">
-              <Flame size={17} className="chip-icon-streak" aria-hidden="true" />
-              <span>
-                <strong className="mono-num">{currentStreak}</strong> day streak
-              </span>
-            </div>
-          </div>
         </div>
 
-        <div className="daily-hero-ring-box" aria-label={`Daily score ${todayRecord.dailyScore}, ${completedCount} of ${totalCount} games done`}>
-          <svg viewBox="0 0 120 120" className="progress-ring-svg" aria-hidden="true">
-            <defs>
-              <linearGradient id="dailyRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#14B8A6" />
-                <stop offset="55%" stopColor="#0EA5E9" />
-                <stop offset="100%" stopColor="#10B981" />
-              </linearGradient>
-            </defs>
-            <circle cx="60" cy="60" r={radius} className="ring-track" />
-            <circle
-              cx="60"
-              cy="60"
-              r={radius}
-              className="ring-fill"
-              stroke="url(#dailyRingGrad)"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-            />
-          </svg>
-          <div className="ring-center">
-            <span className="ring-label">TODAY</span>
-            <span className="ring-score mono-num">{todayRecord.dailyScore}</span>
-            <span className="ring-sub">
-              {completedCount}/{totalCount} Done
-            </span>
-          </div>
-        </div>
+        <DailyConstellation todayRecord={todayRecord} />
       </section>
 
-      {/* Quick Telemetry Strip */}
-      <section className="daily-telemetry-grid" aria-label="Key daily metrics">
-        <div className="telemetry-tile">
-          <span className="telemetry-icon telemetry-icon-teal" aria-hidden="true">
-            <Target size={18} />
-          </span>
-          <div>
-            <span className="telemetry-label">Circuit Progress</span>
-            <strong className="telemetry-value mono-num">
-              {completedCount} / {totalCount}
-            </strong>
-          </div>
-        </div>
-
-        <div className="telemetry-tile">
-          <span className="telemetry-icon telemetry-icon-amber" aria-hidden="true">
-            <Flame size={18} />
-          </span>
-          <div>
-            <span className="telemetry-label">Active Streak</span>
-            <strong className="telemetry-value mono-num">
-              {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
-            </strong>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="telemetry-tile telemetry-tile-btn"
-          onClick={onOpenProfile}
-        >
-          <span className="telemetry-icon telemetry-icon-sky" aria-hidden="true">
-            <Brain size={18} />
-          </span>
-          <div>
-            <span className="telemetry-label">Brain Index</span>
-            <strong className="telemetry-value mono-num">{totalBrainScore}</strong>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="telemetry-tile telemetry-tile-btn"
-          onClick={onOpenProfile}
-        >
-          <span className="telemetry-icon telemetry-icon-violet" aria-hidden="true">
-            <Award size={18} />
-          </span>
-          <div>
-            <span className="telemetry-label">Current Tier</span>
-            <strong className="telemetry-value telemetry-value-text">{tierName}</strong>
-          </div>
-        </button>
-      </section>
-
-      {/* Today's 6-Game Daily Circuit */}
+      {/* Today's 6-Game Visual Circuit */}
       <section className="section-block">
         <div className="section-head">
           <div>
             <h2>Today&apos;s 6-Category Circuit</h2>
-            <p>Each game contributes directly to its category bar in your Daily Score Graph</p>
+            <p>Visual daily drills curated across all six cognitive domains</p>
           </div>
           {isComplete ? (
             <span className="complete-pill">
@@ -225,7 +152,7 @@ export function DailyView({
             </span>
           ) : (
             <span className="progress-pill mono-num">
-              {completedCount} of {totalCount} complete
+              {completedCount} of {totalCount} done
             </span>
           )}
         </div>
@@ -246,55 +173,50 @@ export function DailyView({
                 style={{
                   ['--cat-color' as string]: cat.color,
                   ['--cat-text' as string]: `var(--cat-${game.category}-text)`,
+                  ['--cat-stage' as string]: `var(--cat-${game.category}-stage)`,
                   ['--stagger-index' as string]: idx,
                 }}
                 onClick={() => onLaunchGame(gameId, true)}
               >
-                <div className="circuit-card-top">
-                  <span
-                    className="circuit-icon-wrap"
-                    style={{
-                      backgroundColor: `${cat.color}1F`,
-                      color: `var(--cat-${game.category}-text)`,
-                    }}
-                    aria-hidden="true"
-                  >
-                    <CategoryIcon category={game.category} size={20} />
-                  </span>
-                  <span className="circuit-step">
+                {/* Illustrated Game Stage Banner */}
+                <div className="circuit-art-stage">
+                  <span className="circuit-step-corner">
                     {done ? (
                       <span className="circuit-done-badge">
-                        <CheckCircle2 size={14} aria-hidden="true" /> Done
+                        <Check size={12} strokeWidth={3} aria-hidden="true" /> Done
                       </span>
                     ) : isNext ? (
                       <span className="circuit-next-badge">Up Next</span>
                     ) : (
-                      <span className="mono-num">0{idx + 1}</span>
+                      <span className="circuit-index-num mono-num">0{idx + 1}</span>
                     )}
                   </span>
+                  <GameArtwork gameId={gameId} className="circuit-artwork" />
                 </div>
 
-                <div className="circuit-card-body">
-                  <span className="circuit-cat" style={{ color: `var(--cat-${game.category}-text)` }}>
-                    {cat.name}
-                  </span>
-                  <h3 className="circuit-title">{game.title}</h3>
-                  <p className="circuit-tagline">{game.tagline}</p>
-                </div>
-
-                <div className="circuit-card-foot">
-                  {entry ? (
-                    <span className="circuit-score-pill">
-                      Today: <strong className="mono-num">{entry.score}</strong> pts ·{' '}
-                      <span className="mono-num">{entry.accuracy}%</span>
+                <div className="circuit-card-content">
+                  <div className="circuit-card-body">
+                    <span className="circuit-cat" style={{ color: `var(--cat-${game.category}-text)` }}>
+                      {cat.name}
                     </span>
-                  ) : (
-                    <span className="circuit-meta-time">~{game.estimatedSec}s</span>
-                  )}
-                  <span className="circuit-cta" aria-hidden="true">
-                    {entry ? 'Replay' : isNext ? 'Start' : 'Play'}
-                    <ArrowRight size={14} />
-                  </span>
+                    <h3 className="circuit-title">{game.title}</h3>
+                    <p className="circuit-tagline">{game.tagline}</p>
+                  </div>
+
+                  <div className="circuit-card-foot">
+                    {entry ? (
+                      <span className="circuit-score-pill">
+                        <strong className="mono-num">{entry.score}</strong> pts ·{' '}
+                        <span className="mono-num">{entry.accuracy}%</span>
+                      </span>
+                    ) : (
+                      <span className="circuit-meta-time mono-num">~{game.estimatedSec}s</span>
+                    )}
+                    <span className="circuit-cta" aria-hidden="true">
+                      {entry ? 'Replay' : 'Play'}
+                      <ArrowRight size={14} />
+                    </span>
+                  </div>
                 </div>
               </button>
             );

@@ -111,8 +111,8 @@ export function TotalBrainScoreGraph({
         >
           <defs>
             <linearGradient id="totalBrainArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#14B8A6" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#1E6B52" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#1E6B52" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -161,8 +161,8 @@ export function TotalBrainScoreGraph({
               <path
                 d={linePath}
                 fill="none"
-                stroke="#14B8A6"
-                strokeWidth={3.2}
+                stroke="var(--accent)"
+                strokeWidth={3}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -174,17 +174,17 @@ export function TotalBrainScoreGraph({
                     y1={padTop}
                     x2={xFor(safeIdx)}
                     y2={padTop + plotH}
-                    stroke="#14B8A6"
+                    stroke="var(--accent)"
                     strokeDasharray="4 4"
-                    opacity={0.65}
+                    opacity={0.55}
                   />
                   <circle
                     cx={xFor(safeIdx)}
                     cy={yFor(activePoint.totalBrainScore)}
-                    r={6}
-                    fill="#0D9488"
-                    stroke="#FFFFFF"
-                    strokeWidth={2}
+                    r={5.5}
+                    fill="var(--accent)"
+                    stroke="var(--bg-card)"
+                    strokeWidth={2.2}
                   />
                 </>
               )}

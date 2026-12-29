@@ -30,8 +30,8 @@ function encodePng(width, height, rgba) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
@@ -51,119 +51,111 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function distToSegment(px, py, ax, ay, bx, by) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const len2 = dx * dx + dy * dy || 1;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
-  const cx = ax + t * dx;
-  const cy = ay + t * dy;
-  return Math.hypot(px - cx, py - cy);
+function insideRoundedRect(x, y, rx, ry, rw, rh, rad) {
+  if (x < rx || x > rx + rw || y < ry || y > ry + rh) return false;
+  const cx = Math.max(rx + rad, Math.min(x, rx + rw - rad));
+  const cy = Math.max(ry + rad, Math.min(y, ry + rh - rad));
+  return Math.hypot(x - cx, y - cy) <= rad;
+}
+
+function insideTriangle(px, py, ax, ay, bx, by, cx, cy) {
+  const v0x = cx - ax;
+  const v0y = cy - ay;
+  const v1x = bx - ax;
+  const v1y = by - ay;
+  const v2x = px - ax;
+  const v2y = py - ay;
+  const dot00 = v0x * v0x + v0y * v0y;
+  const dot01 = v0x * v1x + v0y * v1y;
+  const dot02 = v0x * v2x + v0y * v2y;
+  const dot11 = v1x * v1x + v1y * v1y;
+  const dot12 = v1x * v2x + v1y * v2y;
+  const invDenom = 1 / (dot00 * dot11 - dot01 * dot01);
+  const u = (dot11 * dot02 - dot01 * dot12) * invDenom;
+  const v = (dot00 * dot12 - dot01 * dot02) * invDenom;
+  return u >= 0 && v >= 0 && u + v <= 1;
 }
 
 function renderIcon(size, maskable) {
   const rgba = Buffer.alloc(size * size * 4);
-  const scale = maskable ? 0.72 : 0.88;
-  const cx = size / 2;
-  const cy = size / 2;
-  const hexR = size * 0.32 * scale;
-  const innerR = size * 0.14 * scale;
+  const pad = maskable ? size * 0.2 : size * 0.125;
+  const gap = size * 0.0625 * (maskable ? 0.8 : 1);
+  const cell = (size - pad * 2 - gap) / 2;
+  const outerRad = maskable ? 0 : size * 0.22;
+  const tileRad = cell * 0.25;
 
-  // 6 vertices of cognitive hexagon representing the 6 brain categories
-  const nodeColors = [
-    [99, 102, 241],  // Memory
-    [245, 158, 11],  // Math
-    [16, 185, 129],  // Focus
-    [14, 165, 233],  // Logic
-    [244, 63, 94],   // Speed
-    [168, 85, 247],  // Language
-  ];
-
-  const verts = nodeColors.map((_, idx) => {
-    const a = -Math.PI / 2 + (idx * Math.PI * 2) / 6;
-    return { x: cx + Math.cos(a) * hexR, y: cy + Math.sin(a) * hexR };
-  });
-
-  const radius = maskable ? 0 : size * 0.22;
+  const q1 = { x: pad, y: pad };
+  const q2 = { x: pad + cell + gap, y: pad };
+  const q3 = { x: pad, y: pad + cell + gap };
+  const q4 = { x: pad + cell + gap, y: pad + cell + gap };
 
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       const idx = (y * size + x) * 4;
-
-      // Rounded rect alpha
-      let alpha = 255;
-      if (radius > 0) {
-        const rx = Math.max(radius - x, 0, x - (size - 1 - radius));
-        const ry = Math.max(radius - y, 0, y - (size - 1 - radius));
-        const d = Math.hypot(rx, ry);
-        if (d > radius) alpha = 0;
-        else if (d > radius - 1.2) alpha = Math.round(((radius - d) / 1.2) * 255);
-      }
-      if (alpha === 0) continue;
-
-      // Gradient background: Teal -> Cyan -> Deep Sky
-      const t = (x + y) / (size * 2);
-      let r = Math.round(13 * (1 - t) + 2 * t);
-      let g = Math.round(148 * (1 - t) + 132 * t);
-      let b = Math.round(136 * (1 - t) + 199 * t);
-
-      // Subtle inner dark neural medallion
-      const distCenter = Math.hypot(x - cx, y - cy);
-      if (distCenter < hexR * 1.18) {
-        const mix = 0.28;
-        r = Math.round(r * (1 - mix) + 7 * mix);
-        g = Math.round(g * (1 - mix) + 14 * mix);
-        b = Math.round(b * (1 - mix) + 20 * mix);
+      if (outerRad > 0 && !insideRoundedRect(x, y, 0, 0, size - 1, size - 1, outerRad)) {
+        continue;
       }
 
-      // Draw hexagon edges & spokes in crisp white
-      const strokeW = Math.max(2, size * 0.022 * scale);
-      let onStroke = false;
-      for (let i = 0; i < 6; i += 1) {
-        const a = verts[i];
-        const next = verts[(i + 1) % 6];
-        if (
-          distToSegment(x, y, a.x, a.y, next.x, next.y) <= strokeW ||
-          distToSegment(x, y, cx, cy, a.x, a.y) <= strokeW * 0.65
-        ) {
-          onStroke = true;
-          break;
+      // Warm editorial paper background #F7F5F0
+      let r = 247;
+      let g = 245;
+      let b = 240;
+
+      // Top-left: Indigo tile with white circle
+      if (insideRoundedRect(x, y, q1.x, q1.y, cell, cell, tileRad)) {
+        r = 63; g = 81; b = 181;
+        if (Math.hypot(x - (q1.x + cell / 2), y - (q1.y + cell / 2)) <= cell * 0.24) {
+          r = 255; g = 255; b = 255;
         }
       }
-      if (onStroke) {
-        r = 255;
-        g = 255;
-        b = 255;
+      // Top-right: Marigold circle tile with white plus
+      else if (insideRoundedRect(x, y, q2.x, q2.y, cell, cell, cell / 2)) {
+        r = 217; g = 119; b = 6;
+        const cx = q2.x + cell / 2;
+        const cy = q2.y + cell / 2;
+        const arm = cell * 0.25;
+        const thick = cell * 0.075;
+        if (
+          (Math.abs(x - cx) <= thick && Math.abs(y - cy) <= arm) ||
+          (Math.abs(y - cy) <= thick && Math.abs(x - cx) <= arm)
+        ) {
+          r = 255; g = 255; b = 255;
+        }
       }
-
-      // Center core glow
-      if (distCenter <= innerR) {
-        r = 255;
-        g = 255;
-        b = 255;
-      } else if (distCenter <= innerR * 1.32) {
-        r = 94;
-        g = 234;
-        b = 212;
+      // Bottom-left: Pine tile with white triangle
+      else if (insideRoundedRect(x, y, q3.x, q3.y, cell, cell, tileRad)) {
+        r = 21; g = 128; b = 61;
+        const cx = q3.x + cell / 2;
+        const cy = q3.y + cell / 2;
+        if (
+          insideTriangle(
+            x,
+            y,
+            cx,
+            cy - cell * 0.24,
+            cx + cell * 0.26,
+            cy + cell * 0.22,
+            cx - cell * 0.26,
+            cy + cell * 0.22,
+          )
+        ) {
+          r = 255; g = 255; b = 255;
+        }
       }
-
-      // 6 colored cognitive nodes
-      const nodeR = Math.max(4, size * 0.056 * scale);
-      for (let i = 0; i < 6; i += 1) {
-        const d = Math.hypot(x - verts[i].x, y - verts[i].y);
-        if (d <= nodeR) {
-          [r, g, b] = nodeColors[i];
-        } else if (d <= nodeR + Math.max(1.5, size * 0.012)) {
-          r = 255;
-          g = 255;
-          b = 255;
+      // Bottom-right: Charcoal ink tile with paper diamond
+      else if (insideRoundedRect(x, y, q4.x, q4.y, cell, cell, tileRad)) {
+        r = 24; g = 23; b = 21;
+        const cx = q4.x + cell / 2;
+        const cy = q4.y + cell / 2;
+        if (Math.abs(x - cx) + Math.abs(y - cy) <= cell * 0.26) {
+          r = 247; g = 245; b = 240;
         }
       }
 
       rgba[idx] = r;
       rgba[idx + 1] = g;
       rgba[idx + 2] = b;
-      rgba[idx + 3] = alpha;
+      rgba[idx + 3] = 255;
     }
   }
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Clock, Play, RotateCcw, Search, Sparkles, Trophy, X } from 'lucide-react';
+import { Clock, Play, RotateCcw, Search, Trophy, X } from 'lucide-react';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { GameArtwork } from '../components/GameArtwork';
 import { CATEGORIES, CATEGORY_IDS, GAMES } from '../data/categories';
 import type { CategoryId, GameId } from '../types/brain';
 
@@ -41,14 +42,13 @@ export function GamesView({
     <div className="view-stack">
       <div className="catalog-header">
         <div>
-          <div className="catalog-eyebrow">
-            <Sparkles size={13} aria-hidden="true" />
-            <span>
-              {filteredGames.length} of {GAMES.length} cognitive games
-            </span>
-          </div>
+          <p className="catalog-kicker mono-num">
+            {filteredGames.length} of {GAMES.length} visual drills
+          </p>
           <h1>Brain Games Library</h1>
-          <p>12 focused cognitive games across all 6 mental domains — train freely anytime.</p>
+          <p className="catalog-subtitle">
+            Twelve interactive exercises across all six cognitive domains.
+          </p>
         </div>
 
         <label className="search-input-wrap">
@@ -100,7 +100,7 @@ export function GamesView({
                 active
                   ? {
                       borderColor: cat.color,
-                      backgroundColor: `${cat.color}1F`,
+                      backgroundColor: `var(--cat-${catId}-stage)`,
                       color: `var(--cat-${catId}-text)`,
                     }
                   : undefined
@@ -120,7 +120,7 @@ export function GamesView({
         })}
       </div>
 
-      {/* Games Grid */}
+      {/* Illustrated Games Grid */}
       {filteredGames.length > 0 ? (
         <div className="games-catalog-grid">
           {filteredGames.map((game, idx) => {
@@ -134,25 +134,22 @@ export function GamesView({
                 className="game-card stagger-item"
                 style={{
                   ['--cat-color' as string]: cat.color,
+                  ['--cat-stage' as string]: `var(--cat-${game.category}-stage)`,
                   ['--stagger-index' as string]: idx,
                 }}
               >
-                <div className="game-card-accent" style={{ background: cat.gradient }} />
+                <div className="game-card-stage">
+                  {inDaily && <span className="daily-tag">Today&apos;s Daily</span>}
+                  <GameArtwork gameId={game.id} className="game-card-artwork" />
+                </div>
+
                 <div className="game-card-body">
-                  <div className="game-card-top">
-                    <span
-                      className="cat-badge"
-                      style={{
-                        backgroundColor: `${cat.color}1C`,
-                        color: `var(--cat-${game.category}-text)`,
-                        borderColor: `${cat.color}44`,
-                      }}
-                    >
-                      <CategoryIcon category={game.category} size={13} aria-hidden="true" />
-                      {cat.name}
-                    </span>
-                    {inDaily && <span className="daily-tag">In Today&apos;s Daily</span>}
-                  </div>
+                  <span
+                    className="game-card-cat"
+                    style={{ color: `var(--cat-${game.category}-text)` }}
+                  >
+                    {cat.name} · {cat.skillLabel}
+                  </span>
 
                   <h3 className="game-card-title">{game.title}</h3>
                   <p className="game-card-tagline">{game.tagline}</p>
@@ -163,17 +160,17 @@ export function GamesView({
                       <span className="mono-num">~{game.estimatedSec}s</span>
                     </span>
                     <span className="meta-chip">
-                      <Trophy size={13} aria-hidden="true" /> Best:{' '}
+                      <Trophy size={13} aria-hidden="true" /> Best{' '}
                       <strong className="mono-num">{best > 0 ? best : '—'}</strong>
                     </span>
                   </div>
 
                   <button
                     type="button"
-                    className={`btn btn-block game-card-btn ${inDaily ? 'btn-accent-soft' : 'btn-secondary'}`}
+                    className={`btn btn-block game-card-btn ${inDaily ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => onLaunchGame(game.id, inDaily)}
                   >
-                    <Play size={15} aria-hidden="true" />
+                    <Play size={14} fill="currentColor" aria-hidden="true" />
                     Play Now
                   </button>
                 </div>

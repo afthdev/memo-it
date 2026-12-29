@@ -7,14 +7,15 @@ interface ColorOption {
   id: string;
   label: string;
   hex: string;
+  softHex: string;
 }
 
 const COLORS: ColorOption[] = [
-  { id: 'red', label: 'RED', hex: '#EF4444' },
-  { id: 'blue', label: 'BLUE', hex: '#3B82F6' },
-  { id: 'green', label: 'GREEN', hex: '#10B981' },
-  { id: 'amber', label: 'GOLD', hex: '#F59E0B' },
-  { id: 'purple', label: 'PURPLE', hex: '#A855F7' },
+  { id: 'red', label: 'RED', hex: '#DC2626', softHex: 'rgba(220, 38, 38, 0.14)' },
+  { id: 'blue', label: 'BLUE', hex: '#2563EB', softHex: 'rgba(37, 99, 235, 0.14)' },
+  { id: 'green', label: 'GREEN', hex: '#15803D', softHex: 'rgba(21, 128, 61, 0.14)' },
+  { id: 'amber', label: 'GOLD', hex: '#D97706', softHex: 'rgba(217, 119, 6, 0.14)' },
+  { id: 'purple', label: 'PURPLE', hex: '#7E22CE', softHex: 'rgba(126, 34, 206, 0.14)' },
 ];
 
 type RuleMode = 'ink' | 'word';
@@ -29,7 +30,6 @@ interface StroopTrial {
 function makeTrial(roundIdx: number, difficulty: ActiveGameProps['difficulty']): StroopTrial {
   const pool = difficulty === 'casual' ? COLORS.slice(0, 4) : COLORS;
   const word = pool[Math.floor(Math.random() * pool.length)];
-  // 80% incongruent to maximize Stroop interference
   let ink = pool[Math.floor(Math.random() * pool.length)];
   if (Math.random() < 0.82) {
     const others = pool.filter((c) => c.id !== word.id);
@@ -38,16 +38,14 @@ function makeTrial(roundIdx: number, difficulty: ActiveGameProps['difficulty']):
   const allowWordFlip = difficulty !== 'casual' && roundIdx >= 5;
   const rule: RuleMode = allowWordFlip && Math.floor(roundIdx / 5) % 2 === 1 ? 'word' : 'ink';
 
-  return {
-    word,
-    ink,
-    rule,
-    options: pool.slice(0, 4).includes(rule === 'ink' ? ink : word)
-      ? pool.slice(0, 4)
-      : [rule === 'ink' ? ink : word, ...pool.filter((c) => c.id !== (rule === 'ink' ? ink.id : word.id)).slice(0, 3)].sort(
-          () => Math.random() - 0.5,
-        ),
-  };
+  const expected = rule === 'ink' ? ink : word;
+  const options = pool.slice(0, 4).includes(expected)
+    ? pool.slice(0, 4)
+    : [expected, ...pool.filter((c) => c.id !== expected.id).slice(0, 3)].sort(
+        () => Math.random() - 0.5,
+      );
+
+  return { word, ink, rule, options };
 }
 
 export function StroopClashGame({ difficulty, onComplete, onHudChange }: ActiveGameProps) {
@@ -60,6 +58,7 @@ export function StroopClashGame({ difficulty, onComplete, onHudChange }: ActiveG
   const [bestStreak, setBestStreak] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [attempts, setAttempts] = useState(0);
+  const [trialNonce, setTrialNonce] = useState(0);
   const [feedback, setFeedback] = useState<'idle' | 'good' | 'bad'>('idle');
   const [trial, setTrial] = useState<StroopTrial>(() => makeTrial(0, difficulty));
 
@@ -123,25 +122,70 @@ export function StroopClashGame({ difficulty, onComplete, onHudChange }: ActiveG
       setScore((s) => s + 55 + Math.min(nextStreak, 12) * 8);
       setFeedback('good');
       sound.correct(nextStreak);
-      setTrial(makeTrial(nextAttempts, difficulty));
     } else {
       setStreak(0);
       setFeedback('bad');
       sound.wrong();
-      setTrial(makeTrial(nextAttempts, difficulty));
     }
 
+    setTrialNonce((n) => n + 1);
+    setTrial(makeTrial(nextAttempts, difficulty));
     window.setTimeout(() => setFeedback('idle'), 190);
   };
 
   return (
     <div className="game-stage">
-      <div className={`rule-pill ${trial.rule === 'word' ? 'rule-pill-alt' : ''}`}>
-        {trial.rule === 'ink' ? 'RULE: TAP THE INK COLOR' : 'RULE FLIP: TAP THE WRITTEN WORD'}
+      {/* Visual SVG Rule Mode Medallion */}
+      <div
+        key={trial.rule}
+        className={`rule-pill rule-pill-visual ${trial.rule === 'word' ? 'rule-pill-alt' : ''}`}
+      >
+        {trial.rule === 'ink' ? (
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              d="M12 3.5C12 3.5 6 10.2 6 14.5A6 6 0 0 0 18 14.5C18 10.2 12 3.5 12 3.5Z"
+              fill="currentColor"
+            />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              d="M5 6H19M12 6V19M9 19H15"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
+        <span>
+          {trial.rule === 'ink' ? 'MATCH THE INK COLOR' : 'RULE FLIP: MATCH THE WORD'}
+        </span>
       </div>
 
+      {/* Illustrated Ink Prism Card */}
       <div className={`prompt-card stroop-card prompt-card-${feedback}`}>
-        <span className="stroop-word" style={{ color: trial.ink.hex }}>
+        <svg viewBox="0 0 260 124" className="stroop-ink-bg" aria-hidden="true">
+          <circle cx="130" cy="62" r="52" fill={trial.ink.softHex} />
+          <circle
+            cx="130"
+            cy="62"
+            r="42"
+            fill="none"
+            stroke={trial.ink.hex}
+            strokeOpacity="0.22"
+            strokeWidth="1.5"
+            strokeDasharray="4 5"
+          />
+          <circle cx="62" cy="36" r="8" fill={trial.ink.softHex} />
+          <circle cx="204" cy="86" r="11" fill={trial.ink.softHex} />
+        </svg>
+
+        <span
+          key={trialNonce}
+          className="stroop-word card-deal-in"
+          style={{ color: trial.ink.hex }}
+        >
           {trial.word.label}
         </span>
       </div>
@@ -154,7 +198,13 @@ export function StroopClashGame({ difficulty, onComplete, onHudChange }: ActiveG
             className="choice-btn stroop-choice"
             onClick={() => handleSelect(opt.id)}
           >
-            <span className="stroop-swatch" style={{ backgroundColor: opt.hex }} />
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                d="M12 3C12 3 6.5 9.2 6.5 13.8A5.5 5.5 0 0 0 17.5 13.8C17.5 9.2 12 3 12 3Z"
+                fill={opt.hex}
+              />
+              <circle cx="10.2" cy="13.5" r="1.4" fill="#FFFFFF" opacity="0.65" />
+            </svg>
             <span>{opt.label}</span>
           </button>
         ))}

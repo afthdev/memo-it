@@ -32,6 +32,7 @@ export function PatternMatrixGame({ difficulty, onComplete, onHudChange }: Activ
   const finishedRef = useRef(false);
 
   const [level, setLevel] = useState(1);
+  const [roundNonce, setRoundNonce] = useState(0);
   const [lives, setLives] = useState(maxLives);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -49,6 +50,8 @@ export function PatternMatrixGame({ difficulty, onComplete, onHudChange }: Activ
 
   const gridSize = getGridSize(level);
   const totalCells = gridSize * gridSize;
+  const previewMs =
+    difficulty === 'intense' ? 1050 : difficulty === 'casual' ? 1700 : 1350;
 
   useEffect(() => {
     onHudChange({
@@ -63,13 +66,11 @@ export function PatternMatrixGame({ difficulty, onComplete, onHudChange }: Activ
 
   useEffect(() => {
     if (phase !== 'preview') return;
-    const previewMs =
-      difficulty === 'intense' ? 1050 : difficulty === 'casual' ? 1700 : 1350;
     const timer = window.setTimeout(() => {
       setPhase('recall');
     }, previewMs);
     return () => window.clearTimeout(timer);
-  }, [phase, level, targets, difficulty]);
+  }, [phase, level, targets, previewMs]);
 
   const finishGame = (
     finalScore: number,
@@ -101,6 +102,7 @@ export function PatternMatrixGame({ difficulty, onComplete, onHudChange }: Activ
     const nextSize = getGridSize(nextLevel);
     const nextCount = getTileCount(nextLevel, difficulty);
     setLevel(nextLevel);
+    setRoundNonce((n) => n + 1);
     setTargets(pickRandomTiles(nextSize * nextSize, nextCount));
     setPicked([]);
     setWrongTile(null);
@@ -138,7 +140,7 @@ export function PatternMatrixGame({ difficulty, onComplete, onHudChange }: Activ
           } else {
             startRound(level + 1);
           }
-        }, 550);
+        }, 560);
       }
     } else {
       sound.wrong();
@@ -170,37 +172,103 @@ export function PatternMatrixGame({ difficulty, onComplete, onHudChange }: Activ
               : 'Perfect recall! Leveling up'}
       </div>
 
-      <div
-        className="matrix-grid"
-        style={{
-          gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
-          maxWidth: gridSize === 5 ? '340px' : '310px',
-        }}
-      >
-        {Array.from({ length: totalCells }, (_, idx) => {
-          const isTarget = targets.includes(idx);
-          const isPicked = picked.includes(idx);
-          const isWrong = wrongTile === idx;
-          const showTarget =
-            (phase === 'preview' && isTarget) ||
-            (phase === 'feedback' && isTarget) ||
-            isPicked;
-
-          let stateClass = '';
-          if (isWrong) stateClass = 'tile-wrong';
-          else if (showTarget) stateClass = 'tile-active';
-
-          return (
-            <button
-              key={`${level}-${idx}`}
-              type="button"
-              className={`matrix-tile ${stateClass}`}
-              onClick={() => handleTileClick(idx)}
-              disabled={phase !== 'recall' || isPicked}
-              aria-label={`Grid tile ${idx + 1}`}
+      {/* Visual observation countdown & target pips */}
+      <div className="matrix-meta-bar">
+        {phase === 'preview' ? (
+          <div className="matrix-preview-track" aria-hidden="true">
+            <div
+              key={`timer-${level}-${roundNonce}`}
+              className="matrix-preview-fill"
+              style={{ animationDuration: `${previewMs}ms` }}
             />
-          );
-        })}
+          </div>
+        ) : (
+          <div className="matrix-pip-row" aria-label={`${picked.length} of ${targets.length} tiles found`}>
+            {targets.map((t, i) => (
+              <span
+                key={t}
+                className={`matrix-pip ${i < picked.length ? 'matrix-pip-found' : ''}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="matrix-board-frame">
+        <div
+          className="matrix-grid"
+          style={{
+            gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
+            maxWidth: gridSize === 5 ? '340px' : '306px',
+          }}
+        >
+          {Array.from({ length: totalCells }, (_, idx) => {
+            const isTarget = targets.includes(idx);
+            const isPicked = picked.includes(idx);
+            const isWrong = wrongTile === idx;
+            const isPreviewLit = phase === 'preview' && isTarget;
+            const isRevealMissed = phase === 'feedback' && isTarget && !isPicked;
+
+            let stateClass = '';
+            if (isWrong) stateClass = 'tile-wrong';
+            else if (isPicked) stateClass = 'tile-recalled';
+            else if (isPreviewLit) stateClass = 'tile-active';
+            else if (isRevealMissed) stateClass = 'tile-missed';
+
+            return (
+              <button
+                key={`${level}-${roundNonce}-${idx}`}
+                type="button"
+                className={`matrix-tile ${stateClass}`}
+                onClick={() => handleTileClick(idx)}
+                disabled={phase !== 'recall' || isPicked}
+                aria-label={`Grid tile ${idx + 1}`}
+              >
+                {isPreviewLit && (
+                  <svg viewBox="0 0 36 36" className="matrix-glyph-svg" aria-hidden="true">
+                    <rect
+                      x="11"
+                      y="11"
+                      width="14"
+                      height="14"
+                      rx="3"
+                      transform="rotate(45 18 18)"
+                      fill="#FFFFFF"
+                    />
+                  </svg>
+                )}
+                {isPicked && (
+                  <svg viewBox="0 0 36 36" className="matrix-glyph-svg glyph-pop" aria-hidden="true">
+                    <circle cx="18" cy="18" r="11" fill="#FFFFFF" fillOpacity="0.22" />
+                    <path
+                      d="M12.5 18.5L16.5 22.5L24 14.5"
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+                {isRevealMissed && (
+                  <svg viewBox="0 0 36 36" className="matrix-glyph-svg" aria-hidden="true">
+                    <circle cx="18" cy="18" r="6" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeDasharray="3 3" />
+                  </svg>
+                )}
+                {isWrong && (
+                  <svg viewBox="0 0 36 36" className="matrix-glyph-svg" aria-hidden="true">
+                    <path
+                      d="M13 13L23 23M23 13L13 23"
+                      stroke="#FFFFFF"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

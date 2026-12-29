@@ -30,7 +30,6 @@ function makeExpr(tier: number): { text: string; val: number } {
 
 function generatePair(tier: number): BalancePair {
   const left = makeExpr(tier);
-  // 22% chance to craft an exact equality for suspense
   if (Math.random() < 0.22 && left.val > 6) {
     const split = Math.floor(Math.random() * (left.val - 3)) + 2;
     const rightText = `${split} + ${left.val - split}`;
@@ -44,7 +43,6 @@ function generatePair(tier: number): BalancePair {
   }
 
   let right = makeExpr(tier);
-  // Keep values reasonably close so mental estimation is engaging
   let guard = 0;
   while (Math.abs(left.val - right.val) > 16 && guard < 12) {
     right = makeExpr(tier);
@@ -74,10 +72,19 @@ export function NumberBalanceGame({ difficulty, onComplete, onHudChange }: Activ
   const [correct, setCorrect] = useState(0);
   const [attempts, setAttempts] = useState(0);
   const [feedback, setFeedback] = useState<'idle' | 'good' | 'bad'>('idle');
+  const [tiltState, setTiltState] = useState<'neutral' | 'left' | 'equal' | 'right'>('neutral');
   const [pair, setPair] = useState<BalancePair>(() => generatePair(baseTier));
+  const [pairNonce, setPairNonce] = useState(0);
+  const nextTimerRef = useRef<number | null>(null);
 
   const latestRef = useRef({ score, correct, attempts, bestStreak });
   latestRef.current = { score, correct, attempts, bestStreak };
+
+  useEffect(() => {
+    return () => {
+      if (nextTimerRef.current !== null) window.clearTimeout(nextTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     onHudChange({
@@ -123,53 +130,202 @@ export function NumberBalanceGame({ difficulty, onComplete, onHudChange }: Activ
 
   const handlePick = (choice: BalancePair['relation']) => {
     if (finishedRef.current) return;
-    setAttempts((a) => a + 1);
+    if (nextTimerRef.current !== null) {
+      window.clearTimeout(nextTimerRef.current);
+      nextTimerRef.current = null;
+    }
 
+    setAttempts((a) => a + 1);
+    // Physically tilt the scale toward the true heavier side!
+    setTiltState(pair.relation);
+
+    let nextCorrectVal = correct;
     if (choice === pair.relation) {
       const nextStreak = streak + 1;
-      const nextCorrect = correct + 1;
-      setCorrect(nextCorrect);
+      nextCorrectVal = correct + 1;
+      setCorrect(nextCorrectVal);
       setStreak(nextStreak);
       setBestStreak((b) => Math.max(b, nextStreak));
       setScore((s) => s + 55 + Math.min(nextStreak, 12) * 8);
       setFeedback('good');
       sound.correct(nextStreak);
-      setPair(generatePair(baseTier + Math.floor(nextCorrect / 6)));
     } else {
       setStreak(0);
       setFeedback('bad');
       sound.wrong();
-      setPair(generatePair(baseTier + Math.floor(correct / 8)));
     }
-    window.setTimeout(() => setFeedback('idle'), 190);
+
+    nextTimerRef.current = window.setTimeout(() => {
+      setFeedback('idle');
+      setTiltState('neutral');
+      setPairNonce((n) => n + 1);
+      setPair(generatePair(baseTier + Math.floor(nextCorrectVal / 6)));
+    }, 290);
   };
+
+  const beamAngle = tiltState === 'left' ? -11 : tiltState === 'right' ? 11 : 0;
+  const counterAngle = -beamAngle;
 
   return (
     <div className="game-stage">
-      <div className="game-banner">Which side is larger — or are they equal?</div>
-      <div className={`balance-arena prompt-card-${feedback}`}>
-        <div className="balance-side">
-          <span className="balance-tag">LEFT</span>
-          <strong className="balance-expr">{pair.leftText}</strong>
-        </div>
-        <div className="balance-vs">vs</div>
-        <div className="balance-side">
-          <span className="balance-tag">RIGHT</span>
-          <strong className="balance-expr">{pair.rightText}</strong>
-        </div>
+      <div className="game-banner">Tip the scale — which side holds the heavier value?</div>
+
+      {/* Animated Physical SVG Balance Scale */}
+      <div className={`balance-svg-arena prompt-card-${feedback}`}>
+        <svg
+          viewBox="0 0 380 186"
+          className="balance-scale-svg"
+          role="img"
+          aria-label={`Balance scale comparing left ${pair.leftText} against right ${pair.rightText}`}
+        >
+          {/* Base pedestal */}
+          <path d="M144 176 H236 L216 158 H164 Z" fill="var(--border-strong)" />
+          <rect x="184" y="48" width="12" height="114" rx="5" fill="var(--text-muted)" />
+          <circle cx="190" cy="48" r="10" fill="#D97706" />
+
+          {/* Animated rotating crossbar & pans */}
+          <g
+            className={`scale-beam-group ${tiltState === 'neutral' ? 'scale-beam-idle' : ''}`}
+            style={{
+              transformOrigin: '190px 48px',
+              transform: `rotate(${beamAngle}deg)`,
+            }}
+          >
+            {/* Crossbar */}
+            <line
+              x1="68"
+              y1="48"
+              x2="312"
+              y2="48"
+              stroke="var(--text-primary)"
+              strokeWidth="6"
+              strokeLinecap="round"
+            />
+            <circle cx="190" cy="48" r="5" fill="var(--bg-card)" />
+
+            {/* Left Hanging Pan */}
+            <g
+              className="scale-pan-group"
+              style={{
+                transformOrigin: '78px 48px',
+                transform: `rotate(${counterAngle}deg)`,
+              }}
+            >
+              <line x1="78" y1="50" x2="40" y2="114" stroke="var(--text-muted)" strokeWidth="2" />
+              <line x1="78" y1="50" x2="116" y2="114" stroke="var(--text-muted)" strokeWidth="2" />
+              <rect
+                key={`l-${pairNonce}`}
+                x="24"
+                y="74"
+                width="108"
+                height="42"
+                rx="10"
+                fill="var(--bg-card)"
+                stroke={tiltState === 'left' ? '#D97706' : 'var(--border-strong)'}
+                strokeWidth="2.4"
+              />
+              <text
+                x="78"
+                y="101"
+                textAnchor="middle"
+                fill="var(--text-primary)"
+                fontSize="18"
+                fontWeight="800"
+                fontFamily="ui-monospace, monospace"
+              >
+                {pair.leftText}
+              </text>
+              <path d="M22 116 H134 Q128 132 78 132 Q28 132 22 116 Z" fill="#D97706" />
+              {tiltState !== 'neutral' && (
+                <text
+                  x="78"
+                  y="148"
+                  textAnchor="middle"
+                  fill="var(--cat-math-text)"
+                  fontSize="13"
+                  fontWeight="800"
+                  fontFamily="ui-monospace, monospace"
+                >
+                  = {pair.leftVal}
+                </text>
+              )}
+            </g>
+
+            {/* Right Hanging Pan */}
+            <g
+              className="scale-pan-group"
+              style={{
+                transformOrigin: '302px 48px',
+                transform: `rotate(${counterAngle}deg)`,
+              }}
+            >
+              <line x1="302" y1="50" x2="264" y2="114" stroke="var(--text-muted)" strokeWidth="2" />
+              <line x1="302" y1="50" x2="340" y2="114" stroke="var(--text-muted)" strokeWidth="2" />
+              <rect
+                key={`r-${pairNonce}`}
+                x="248"
+                y="74"
+                width="108"
+                height="42"
+                rx="10"
+                fill="var(--bg-card)"
+                stroke={tiltState === 'right' ? '#D97706' : 'var(--border-strong)'}
+                strokeWidth="2.4"
+              />
+              <text
+                x="302"
+                y="101"
+                textAnchor="middle"
+                fill="var(--text-primary)"
+                fontSize="18"
+                fontWeight="800"
+                fontFamily="ui-monospace, monospace"
+              >
+                {pair.rightText}
+              </text>
+              <path d="M246 116 H358 Q352 132 302 132 Q252 132 246 116 Z" fill="#D97706" />
+              {tiltState !== 'neutral' && (
+                <text
+                  x="302"
+                  y="148"
+                  textAnchor="middle"
+                  fill="var(--cat-math-text)"
+                  fontSize="13"
+                  fontWeight="800"
+                  fontFamily="ui-monospace, monospace"
+                >
+                  = {pair.rightVal}
+                </text>
+              )}
+            </g>
+          </g>
+        </svg>
       </div>
 
       <div className="choice-grid-3">
         <button type="button" className="choice-btn" onClick={() => handlePick('left')}>
-          <span className="choice-symbol">&gt;</span>
+          <svg viewBox="0 0 32 22" width="28" height="20" aria-hidden="true">
+            <line x1="4" y1="15" x2="28" y2="7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="8" cy="17" r="3" fill="#D97706" />
+            <polygon points="16,12 20,20 12,20" fill="currentColor" opacity="0.45" />
+          </svg>
           <span className="choice-sub">Left Bigger</span>
         </button>
         <button type="button" className="choice-btn" onClick={() => handlePick('equal')}>
-          <span className="choice-symbol">=</span>
+          <svg viewBox="0 0 32 22" width="28" height="20" aria-hidden="true">
+            <line x1="4" y1="11" x2="28" y2="11" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="8" cy="11" r="2.6" fill="#15803D" />
+            <circle cx="24" cy="11" r="2.6" fill="#15803D" />
+            <polygon points="16,12 20,20 12,20" fill="currentColor" opacity="0.45" />
+          </svg>
           <span className="choice-sub">Equal</span>
         </button>
         <button type="button" className="choice-btn" onClick={() => handlePick('right')}>
-          <span className="choice-symbol">&lt;</span>
+          <svg viewBox="0 0 32 22" width="28" height="20" aria-hidden="true">
+            <line x1="4" y1="7" x2="28" y2="15" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="24" cy="17" r="3" fill="#D97706" />
+            <polygon points="16,12 20,20 12,20" fill="currentColor" opacity="0.45" />
+          </svg>
           <span className="choice-sub">Right Bigger</span>
         </button>
       </div>

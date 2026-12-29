@@ -302,12 +302,12 @@ export function DailyCategoryGraph({
               fill="none"
               stroke={
                 activeCategory === 'all'
-                  ? 'var(--accent-light)'
+                  ? 'var(--text-primary)'
                   : CATEGORIES[activeCategory].color
               }
-              strokeWidth={2}
+              strokeWidth={1.8}
               strokeDasharray="4 4"
-              opacity={0.8}
+              opacity={0.55}
             />
           )}
 

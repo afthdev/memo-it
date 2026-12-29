@@ -12,6 +12,7 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react';
+import { BrandMark } from './components/BrandMark';
 import { GameModal } from './components/GameModal';
 import { GAMES_BY_ID } from './data/categories';
 import {
@@ -211,12 +212,10 @@ export function App() {
             className="brand-btn"
             onClick={() => setActiveTab('daily')}
           >
-            <span className="brand-icon" aria-hidden="true">
-              <Brain size={20} strokeWidth={2.2} color="#FFFFFF" />
-            </span>
+            <BrandMark size={34} className="brand-mark" />
             <span className="brand-text">
               <strong>Memo-It</strong>
-              <small>Cognitive Lab</small>
+              <small>Daily Mind Training</small>
             </span>
           </button>
 

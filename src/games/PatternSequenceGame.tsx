@@ -28,7 +28,6 @@ function generatePuzzle(index: number, difficulty: ActiveGameProps['difficulty']
   const level = Math.max(0, index + boost);
 
   if (level <= 2) {
-    // Arithmetic progression
     const start = Math.floor(Math.random() * 12) + 2;
     const step = Math.floor(Math.random() * 8) + 2;
     const terms = [0, 1, 2, 3].map((i) => start + i * step);
@@ -37,7 +36,6 @@ function generatePuzzle(index: number, difficulty: ActiveGameProps['difficulty']
   }
 
   if (level <= 4) {
-    // Increasing differences (+d, +(d+k), ...)
     const start = Math.floor(Math.random() * 8) + 2;
     const d0 = Math.floor(Math.random() * 4) + 2;
     const inc = Math.floor(Math.random() * 3) + 1;
@@ -52,7 +50,6 @@ function generatePuzzle(index: number, difficulty: ActiveGameProps['difficulty']
   }
 
   if (level <= 6) {
-    // Alternating two-step (+a, -b) or (+a, +b)
     const start = Math.floor(Math.random() * 14) + 6;
     const a = Math.floor(Math.random() * 7) + 3;
     const b = Math.floor(Math.random() * 4) + 1;
@@ -62,7 +59,6 @@ function generatePuzzle(index: number, difficulty: ActiveGameProps['difficulty']
   }
 
   if (level <= 8) {
-    // Geometric or x2 + c
     const start = Math.floor(Math.random() * 4) + 2;
     const add = Math.floor(Math.random() * 3) + 1;
     const terms = [start];
@@ -73,7 +69,6 @@ function generatePuzzle(index: number, difficulty: ActiveGameProps['difficulty']
     return { terms, answer, choices: buildOptions(answer), hintLabel: 'Doubling & shift' };
   }
 
-  // Fibonacci-like sum of previous two
   const a = Math.floor(Math.random() * 5) + 2;
   const b = Math.floor(Math.random() * 6) + 3;
   const c = a + b;
@@ -94,6 +89,7 @@ export function PatternSequenceGame({ difficulty, onComplete, onHudChange }: Act
   const [bestStreak, setBestStreak] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [feedback, setFeedback] = useState<'idle' | 'good' | 'bad'>('idle');
+  const [revealedVal, setRevealedVal] = useState<number | null>(null);
   const [puzzle, setPuzzle] = useState<SequencePuzzle>(() => generatePuzzle(0, difficulty));
 
   useEffect(() => {
@@ -125,11 +121,13 @@ export function PatternSequenceGame({ difficulty, onComplete, onHudChange }: Act
       setStreak(nextStreak);
       setBestStreak(nextBest);
       setScore(nextScore);
+      setRevealedVal(puzzle.answer);
       setFeedback('good');
       sound.correct(nextStreak);
     } else {
       nextStreak = 0;
       setStreak(0);
+      setRevealedVal(puzzle.answer);
       setFeedback('bad');
       sound.wrong();
     }
@@ -156,25 +154,130 @@ export function PatternSequenceGame({ difficulty, onComplete, onHudChange }: Act
       } else {
         setRound((r) => r + 1);
         setPuzzle(generatePuzzle(round, difficulty));
+        setRevealedVal(null);
         roundStartRef.current = Date.now();
         setFeedback('idle');
       }
-    }, 320);
+    }, 380);
   };
+
+  const maxTerm = Math.max(1, ...puzzle.terms, puzzle.answer);
+  const nodeXs = [44, 118, 192, 266, 340];
 
   return (
     <div className="game-stage">
-      <div className="game-banner">Find the next number in the logical progression</div>
+      <div className="game-banner">Deduce the visual pattern and unlock the final node</div>
 
-      <div className={`prompt-card sequence-card prompt-card-${feedback}`}>
-        <div className="sequence-row">
-          {puzzle.terms.map((num, idx) => (
-            <span key={idx} className="sequence-chip">
-              {num}
-            </span>
-          ))}
-          <span className="sequence-chip sequence-chip-missing">?</span>
-        </div>
+      {/* Animated SVG Node Track & Proportional Curve */}
+      <div className={`prompt-card sequence-svg-card prompt-card-${feedback}`}>
+        <svg
+          key={round}
+          viewBox="0 0 384 152"
+          className="sequence-track-svg card-deal-in"
+          role="img"
+          aria-label={`Number sequence: ${puzzle.terms.join(', ')}, question mark`}
+        >
+          {/* Baseline */}
+          <line x1="20" y1="138" x2="364" y2="138" stroke="var(--border-subtle)" strokeWidth="1.5" />
+
+          {/* Curved jump arcs linking consecutive nodes */}
+          {[0, 1, 2, 3].map((i) => {
+            const x1 = nodeXs[i];
+            const x2 = nodeXs[i + 1];
+            const midX = (x1 + x2) / 2;
+            const isFinalArc = i === 3;
+            return (
+              <g key={`arc-${i}`}>
+                <path
+                  d={`M ${x1} 52 Q ${midX} ${isFinalArc ? 10 : 18} ${x2} 52`}
+                  fill="none"
+                  stroke={isFinalArc ? 'var(--cat-logic-text)' : 'var(--border-strong)'}
+                  strokeWidth={isFinalArc ? 2.4 : 1.8}
+                  strokeDasharray={isFinalArc ? 'none' : '4 3'}
+                />
+                {/* Little directional chevron at arc apex */}
+                <path
+                  d={`M ${midX - 3} ${isFinalArc ? 27 : 31} L ${midX + 3} ${isFinalArc ? 31 : 35} L ${midX - 3} ${isFinalArc ? 35 : 39}`}
+                  fill="none"
+                  stroke={isFinalArc ? 'var(--cat-logic-text)' : 'var(--text-muted)'}
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+            );
+          })}
+
+          {/* Term nodes & proportional height bars */}
+          {puzzle.terms.map((num, idx) => {
+            const cx = nodeXs[idx];
+            const barH = Math.max(10, Math.round((num / maxTerm) * 44));
+            return (
+              <g key={`term-${idx}`}>
+                <rect
+                  x={cx - 10}
+                  y={138 - barH}
+                  width="20"
+                  height={barH}
+                  rx="4"
+                  fill="#0369A1"
+                  fillOpacity="0.18"
+                />
+                <circle
+                  cx={cx}
+                  cy="68"
+                  r="23"
+                  fill="var(--bg-elevated)"
+                  stroke="#0369A1"
+                  strokeWidth="2.4"
+                />
+                <text
+                  x={cx}
+                  y="74"
+                  textAnchor="middle"
+                  fill="var(--text-primary)"
+                  fontSize="17"
+                  fontWeight="800"
+                  fontFamily="ui-monospace, monospace"
+                >
+                  {num}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Mystery Vault Node */}
+          <g className={revealedVal === null ? 'art-pulse-core' : ''} style={{ transformOrigin: '340px 68px' }}>
+            <rect
+              x={340 - 10}
+              y={138 - (revealedVal !== null ? Math.max(10, Math.round((revealedVal / maxTerm) * 44)) : 32)}
+              width="20"
+              height={revealedVal !== null ? Math.max(10, Math.round((revealedVal / maxTerm) * 44)) : 32}
+              rx="4"
+              fill={feedback === 'good' ? '#15803D' : feedback === 'bad' ? '#DC2626' : '#0369A1'}
+              fillOpacity={revealedVal !== null ? 0.3 : 0.1}
+              stroke={revealedVal === null ? '#0369A1' : 'none'}
+              strokeDasharray="3 3"
+            />
+            <circle
+              cx="340"
+              cy="68"
+              r="25"
+              fill={feedback === 'good' ? '#15803D' : feedback === 'bad' ? '#DC2626' : '#0369A1'}
+            />
+            <text
+              x="340"
+              y="75"
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontSize="19"
+              fontWeight="900"
+              fontFamily="ui-monospace, monospace"
+            >
+              {revealedVal !== null ? revealedVal : '?'}
+            </text>
+          </g>
+        </svg>
       </div>
 
       <div className="choice-grid-2x2">
@@ -182,7 +285,7 @@ export function PatternSequenceGame({ difficulty, onComplete, onHudChange }: Act
           <button
             key={choice}
             type="button"
-            className="choice-btn choice-btn-lg"
+            className="choice-btn choice-btn-lg mono-num"
             onClick={() => handleChoice(choice)}
           >
             {choice}

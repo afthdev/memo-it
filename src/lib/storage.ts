@@ -40,7 +40,7 @@ export function createDefaultStore(): BrainStoreData {
       avatar: '🧠',
       createdAt: new Date().toISOString(),
       soundEnabled: true,
-      theme: 'dark',
+      theme: 'light',
     },
     sessions: [],
     dailyRecords: {},
@@ -148,7 +148,7 @@ export function validateStoreData(raw: unknown): BrainStoreData {
   const obj = raw as Record<string, unknown>;
 
   const rawProfile = (obj.profile ?? {}) as Record<string, unknown>;
-  const theme: ThemeMode = rawProfile.theme === 'light' ? 'light' : 'dark';
+  const theme: ThemeMode = rawProfile.theme === 'dark' ? 'dark' : 'light';
   const profile: UserProfile = {
     name: typeof rawProfile.name === 'string' ? sanitizeDisplayName(rawProfile.name) : fallback.profile.name,
     avatar: typeof rawProfile.avatar === 'string' ? sanitizeAvatar(rawProfile.avatar) : fallback.profile.avatar,

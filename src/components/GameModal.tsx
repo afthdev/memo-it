@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  Award,
   CheckCircle2,
   Flame,
   Heart,
   Play,
   RotateCcw,
-  Trophy,
   Volume2,
   VolumeX,
   X,
@@ -18,6 +16,7 @@ import type { GameHudState } from '../games/types';
 import { sound } from '../lib/sound';
 import type { Difficulty, GameId, GameResultPayload } from '../types/brain';
 import { CategoryIcon } from './CategoryIcon';
+import { GameArtwork } from './GameArtwork';
 
 interface GameModalProps {
   gameId: GameId;
@@ -251,11 +250,10 @@ export function GameModal({
           {stage === 'intro' && (
             <div className="game-intro">
               <div
-                className="game-intro-emblem"
-                style={{ background: category.gradient }}
-                aria-hidden="true"
+                className="game-intro-stage"
+                style={{ backgroundColor: `var(--cat-${game.category}-stage)` }}
               >
-                <CategoryIcon category={game.category} size={36} color="#FFFFFF" />
+                <GameArtwork gameId={gameId} className="game-intro-artwork" />
               </div>
               <p className="game-intro-tagline">{game.tagline}</p>
 
@@ -328,18 +326,34 @@ export function GameModal({
           {stage === 'summary' && result && (
             <div className="game-summary">
               <div
-                className="summary-trophy-wrap"
-                style={{ background: `${category.color}1F` }}
+                className="summary-crest-wrap"
+                style={{ ['--cat-color' as string]: category.color }}
                 aria-hidden="true"
               >
-                {isNewBest ? (
-                  <Trophy size={38} color="#F59E0B" />
-                ) : (
-                  <Award size={38} color={catTextColor} />
-                )}
+                <svg viewBox="0 0 96 96" className="summary-crest-svg">
+                  <circle cx="48" cy="48" r="40" fill="none" stroke={category.color} strokeOpacity="0.18" strokeWidth="2" strokeDasharray="4 5" />
+                  <circle cx="48" cy="48" r="30" fill={`var(--cat-${game.category}-stage)`} stroke={category.color} strokeWidth="2.5" />
+                  {isNewBest ? (
+                    <path
+                      d="M48 27L52.8 40.2L66 45L52.8 49.8L48 63L43.2 49.8L30 45L43.2 40.2L48 27Z"
+                      fill="#D97706"
+                      className="crest-pop"
+                    />
+                  ) : (
+                    <path
+                      d="M36 48.5L44.5 57L61 39.5"
+                      fill="none"
+                      stroke={category.color}
+                      strokeWidth="4.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="crest-check"
+                    />
+                  )}
+                </svg>
               </div>
 
-              {isNewBest && <span className="new-best-badge">New Personal Best!</span>}
+              {isNewBest && <span className="new-best-badge">New Personal Best</span>}
               <h3 className="summary-heading">Session Complete</h3>
 
               <div className="summary-score-hero">
