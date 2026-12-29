@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -39,6 +39,9 @@ interface GameModalProps {
 
 type ModalStage = 'intro' | 'playing' | 'summary';
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function GameModal({
   gameId,
   isDaily,
@@ -53,6 +56,7 @@ export function GameModal({
 }: GameModalProps) {
   const game = GAMES_BY_ID[gameId];
   const category = CATEGORIES[game.category];
+  const catTextColor = `var(--cat-${game.category}-text)`;
 
   const [stage, setStage] = useState<ModalStage>('intro');
   const [difficulty, setDifficulty] = useState<Difficulty>('standard');
@@ -65,6 +69,60 @@ export function GameModal({
     progressLabel: 'Ready',
     progressPercent: 0,
   });
+
+  const modalShellRef = useRef<HTMLDivElement | null>(null);
+
+  const handleExitAttempt = useCallback(() => {
+    if (stage === 'playing') {
+      setConfirmExit(true);
+    } else {
+      onClose();
+    }
+  }, [stage, onClose]);
+
+  // Body scroll lock, initial focus, Escape dismissal, and Tab focus trap
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const shell = modalShellRef.current;
+    if (shell) {
+      const firstFocusable = shell.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      firstFocusable?.focus();
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (confirmExit) {
+          setConfirmExit(false);
+        } else {
+          handleExitAttempt();
+        }
+        return;
+      }
+
+      if (e.key === 'Tab' && shell) {
+        const focusables = Array.from(shell.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [confirmExit, handleExitAttempt]);
 
   const handleHudChange = useCallback((nextHud: GameHudState) => {
     setHud(nextHud);
@@ -86,32 +144,29 @@ export function GameModal({
     setStage('playing');
   };
 
-  const handleExitAttempt = () => {
-    if (stage === 'playing') {
-      setConfirmExit(true);
-    } else {
-      onClose();
-    }
-  };
-
   const isNewBest = result !== null && result.normalizedScore > personalBest;
   const nextDailyMeta = nextDailyGameId ? GAMES_BY_ID[nextDailyGameId] : null;
 
   return (
-    <div className="game-modal-backdrop" role="dialog" aria-modal="true" aria-label={game.title}>
-      <div className="game-modal-shell">
+    <div
+      className="game-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={game.title}
+    >
+      <div ref={modalShellRef} className="game-modal-shell">
         {/* Top Bar */}
         <header className="game-modal-header">
           <div className="game-modal-title-group">
             <span
               className="cat-badge"
               style={{
-                backgroundColor: `${category.color}22`,
-                color: category.colorLight,
+                backgroundColor: `${category.color}1E`,
+                color: catTextColor,
                 borderColor: `${category.color}55`,
               }}
             >
-              <CategoryIcon category={game.category} size={14} />
+              <CategoryIcon category={game.category} size={14} aria-hidden="true" />
               {category.name}
             </span>
             <h2>{game.title}</h2>
@@ -123,9 +178,14 @@ export function GameModal({
               type="button"
               className="icon-btn"
               onClick={onToggleSound}
+              aria-pressed={!soundEnabled}
               aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
             >
-              {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+              {soundEnabled ? (
+                <Volume2 size={18} aria-hidden="true" />
+              ) : (
+                <VolumeX size={18} aria-hidden="true" />
+              )}
             </button>
             <button
               type="button"
@@ -133,23 +193,23 @@ export function GameModal({
               onClick={handleExitAttempt}
               aria-label="Close game"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         </header>
 
         {/* Live HUD during play */}
         {stage === 'playing' && (
-          <div className="game-hud">
+          <div className="game-hud" aria-live="off">
             <div className="hud-stats">
               <div className="hud-item">
                 <span className="hud-label">Score</span>
-                <strong className="hud-value">{hud.score}</strong>
+                <strong className="hud-value mono-num">{hud.score}</strong>
               </div>
               <div className="hud-item">
                 <span className="hud-label">Streak</span>
-                <strong className="hud-value hud-streak">
-                  <Flame size={15} />
+                <strong className="hud-value hud-streak mono-num">
+                  <Flame size={15} aria-hidden="true" />
                   {hud.streak}
                 </strong>
               </div>
@@ -163,6 +223,7 @@ export function GameModal({
                         size={15}
                         fill={i < hud.lives! ? '#F43F5E' : 'transparent'}
                         color={i < hud.lives! ? '#F43F5E' : '#64748B'}
+                        aria-hidden="true"
                       />
                     ))}
                   </span>
@@ -170,7 +231,7 @@ export function GameModal({
               )}
               <div className="hud-item hud-item-right">
                 <span className="hud-label">Progress</span>
-                <strong className="hud-value">{hud.progressLabel}</strong>
+                <strong className="hud-value mono-num">{hud.progressLabel}</strong>
               </div>
             </div>
             <div className="hud-progress-track">
@@ -192,6 +253,7 @@ export function GameModal({
               <div
                 className="game-intro-emblem"
                 style={{ background: category.gradient }}
+                aria-hidden="true"
               >
                 <CategoryIcon category={game.category} size={36} color="#FFFFFF" />
               </div>
@@ -200,22 +262,24 @@ export function GameModal({
               <div className="intro-meta-strip">
                 <div className="intro-meta-pill">
                   <span>Personal Best</span>
-                  <strong>{personalBest > 0 ? `${personalBest} pts` : '—'}</strong>
+                  <strong className="mono-num">
+                    {personalBest > 0 ? `${personalBest} pts` : '—'}
+                  </strong>
                 </div>
                 <div className="intro-meta-pill">
                   <span>Duration</span>
-                  <strong>~{game.estimatedSec}s</strong>
+                  <strong className="mono-num">~{game.estimatedSec}s</strong>
                 </div>
                 <div className="intro-meta-pill">
                   <span>{category.name} Rating</span>
-                  <strong>{categoryScoreBefore}</strong>
+                  <strong className="mono-num">{categoryScoreBefore}</strong>
                 </div>
               </div>
 
               <ul className="intro-rules">
                 {game.instructions.map((line, i) => (
                   <li key={i}>
-                    <CheckCircle2 size={16} color={category.colorLight} />
+                    <CheckCircle2 size={16} color={catTextColor} aria-hidden="true" />
                     <span>{line}</span>
                   </li>
                 ))}
@@ -223,12 +287,13 @@ export function GameModal({
 
               <div className="difficulty-picker">
                 <span className="difficulty-label">Intensity</span>
-                <div className="segmented-control">
+                <div className="segmented-control" role="group" aria-label="Game intensity">
                   {(['casual', 'standard', 'intense'] as const).map((level) => (
                     <button
                       key={level}
                       type="button"
                       className={`seg-btn ${difficulty === level ? 'seg-btn-active' : ''}`}
+                      aria-pressed={difficulty === level}
                       onClick={() => setDifficulty(level)}
                     >
                       {level.charAt(0).toUpperCase() + level.slice(1)}
@@ -242,10 +307,9 @@ export function GameModal({
               <button
                 type="button"
                 className="btn btn-primary btn-lg btn-block"
-                style={{ background: category.gradient }}
                 onClick={handleStart}
               >
-                <Play size={18} />
+                <Play size={18} aria-hidden="true" />
                 Start {game.title}
               </button>
             </div>
@@ -263,11 +327,15 @@ export function GameModal({
 
           {stage === 'summary' && result && (
             <div className="game-summary">
-              <div className="summary-trophy-wrap" style={{ background: `${category.color}22` }}>
+              <div
+                className="summary-trophy-wrap"
+                style={{ background: `${category.color}1F` }}
+                aria-hidden="true"
+              >
                 {isNewBest ? (
-                  <Trophy size={38} color="#FBBF24" />
+                  <Trophy size={38} color="#F59E0B" />
                 ) : (
-                  <Award size={38} color={category.colorLight} />
+                  <Award size={38} color={catTextColor} />
                 )}
               </div>
 
@@ -276,7 +344,7 @@ export function GameModal({
 
               <div className="summary-score-hero">
                 <span className="summary-score-label">{category.name} Brain Score</span>
-                <strong className="summary-score-num" style={{ color: category.colorLight }}>
+                <strong className="summary-score-num mono-num" style={{ color: catTextColor }}>
                   {result.normalizedScore}
                 </strong>
                 <span className="summary-score-scale">out of 1000</span>
@@ -285,19 +353,19 @@ export function GameModal({
               <div className="summary-stats-grid">
                 <div className="summary-stat-box">
                   <span>Accuracy</span>
-                  <strong>{result.accuracy}%</strong>
+                  <strong className="mono-num">{result.accuracy}%</strong>
                 </div>
                 <div className="summary-stat-box">
                   <span>Best Streak</span>
-                  <strong>{result.bestStreak}</strong>
+                  <strong className="mono-num">{result.bestStreak}</strong>
                 </div>
                 <div className="summary-stat-box">
                   <span>{result.summaryStatLabel}</span>
-                  <strong>{result.summaryStatValue}</strong>
+                  <strong className="mono-num">{result.summaryStatValue}</strong>
                 </div>
                 <div className="summary-stat-box">
                   <span>Raw Points</span>
-                  <strong>{result.rawScore}</strong>
+                  <strong className="mono-num">{result.rawScore}</strong>
                 </div>
               </div>
 
@@ -309,7 +377,7 @@ export function GameModal({
                     onClick={() => onNextDailyGame(nextDailyMeta.id)}
                   >
                     Next Daily Game: {nextDailyMeta.title}
-                    <ArrowRight size={18} />
+                    <ArrowRight size={18} aria-hidden="true" />
                   </button>
                 )}
 
@@ -319,7 +387,7 @@ export function GameModal({
                     className="btn btn-secondary"
                     onClick={handleStart}
                   >
-                    <RotateCcw size={16} />
+                    <RotateCcw size={16} aria-hidden="true" />
                     Play Again
                   </button>
                   <button type="button" className="btn btn-ghost" onClick={onClose}>
@@ -333,9 +401,14 @@ export function GameModal({
 
         {/* Custom in-app quit confirmation (never window.confirm) */}
         {confirmExit && (
-          <div className="confirm-overlay" role="alertdialog" aria-modal="true">
+          <div
+            className="confirm-overlay"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="quit-dialog-title"
+          >
             <div className="confirm-box">
-              <h4>Leave current session?</h4>
+              <h4 id="quit-dialog-title">Leave current session?</h4>
               <p>Your progress in this round will not be saved to today&apos;s score.</p>
               <div className="confirm-actions">
                 <button

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Brain,
   CalendarCheck,
@@ -10,6 +10,7 @@ import {
   User,
   Volume2,
   VolumeX,
+  WifiOff,
 } from 'lucide-react';
 import { GameModal } from './components/GameModal';
 import { GAMES_BY_ID } from './data/categories';
@@ -50,6 +51,10 @@ export function App() {
     null,
   );
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  );
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
 
   const todayKey = getDateKey();
   const todayFormatted = formatWeekdayShort(todayKey);
@@ -74,6 +79,17 @@ export function App() {
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   const todayRecord = useMemo(
@@ -110,6 +126,19 @@ export function App() {
     },
     [],
   );
+
+  const handleLaunchGame = useCallback((gameId: GameId, isDaily: boolean) => {
+    lastFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setActiveGame({ gameId, isDaily });
+  }, []);
+
+  const handleCloseGame = useCallback(() => {
+    setActiveGame(null);
+    window.requestAnimationFrame(() => {
+      lastFocusedRef.current?.focus();
+    });
+  }, []);
 
   const handleFinishSession = useCallback(
     (
@@ -170,6 +199,10 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       {/* Top Navigation Bar */}
       <header className="top-nav">
         <div className="top-nav-inner">
@@ -178,12 +211,12 @@ export function App() {
             className="brand-btn"
             onClick={() => setActiveTab('daily')}
           >
-            <span className="brand-icon">
-              <Brain size={20} color="#FFFFFF" />
+            <span className="brand-icon" aria-hidden="true">
+              <Brain size={20} strokeWidth={2.2} color="#FFFFFF" />
             </span>
             <span className="brand-text">
               <strong>Memo-It</strong>
-              <small>Brain Lab</small>
+              <small>Cognitive Lab</small>
             </span>
           </button>
 
@@ -192,55 +225,70 @@ export function App() {
             <button
               type="button"
               className={`nav-tab ${activeTab === 'daily' ? 'nav-tab-active' : ''}`}
+              aria-current={activeTab === 'daily' ? 'page' : undefined}
               onClick={() => setActiveTab('daily')}
             >
-              <CalendarCheck size={16} />
+              <CalendarCheck size={16} aria-hidden="true" />
               <span>Daily Training</span>
             </button>
             <button
               type="button"
               className={`nav-tab ${activeTab === 'games' ? 'nav-tab-active' : ''}`}
+              aria-current={activeTab === 'games' ? 'page' : undefined}
               onClick={() => setActiveTab('games')}
             >
-              <Gamepad2 size={16} />
+              <Gamepad2 size={16} aria-hidden="true" />
               <span>All Games</span>
             </button>
             <button
               type="button"
               className={`nav-tab ${activeTab === 'profile' ? 'nav-tab-active' : ''}`}
+              aria-current={activeTab === 'profile' ? 'page' : undefined}
               onClick={() => setActiveTab('profile')}
             >
-              <User size={16} />
+              <User size={16} aria-hidden="true" />
               <span>Profile</span>
             </button>
           </nav>
 
           {/* Right Quick Status & Actions */}
           <div className="top-nav-right">
+            {isOffline && (
+              <span className="offline-pill" role="status">
+                <WifiOff size={13} aria-hidden="true" />
+                <span>Offline</span>
+              </span>
+            )}
+
             {installPrompt && (
               <button
                 type="button"
                 className="install-pill"
                 onClick={() => void handleInstallApp()}
               >
-                <Download size={14} />
+                <Download size={14} aria-hidden="true" />
                 <span>Install</span>
               </button>
             )}
 
             <button
               type="button"
-              className="stat-chip"
+              className="stat-chip stat-chip-score"
               onClick={() => setActiveTab('profile')}
+              aria-label={`Total Brain Score: ${summary.totalBrainScore}. Open profile`}
               title="Total Brain Score"
             >
-              <Brain size={15} color="#818CF8" />
-              <span>{summary.totalBrainScore}</span>
+              <Brain size={15} className="chip-icon-accent" aria-hidden="true" />
+              <span className="mono-num">{summary.totalBrainScore}</span>
             </button>
 
-            <div className="stat-chip" title="Current Daily Streak">
-              <Flame size={15} color="#F59E0B" />
-              <span>{summary.currentStreak}d</span>
+            <div
+              className="stat-chip stat-chip-static"
+              title="Current Daily Streak"
+              aria-label={`Current streak: ${summary.currentStreak} days`}
+            >
+              <Flame size={15} className="chip-icon-streak" aria-hidden="true" />
+              <span className="mono-num">{summary.currentStreak}d</span>
             </div>
 
             <button
@@ -249,9 +297,14 @@ export function App() {
               onClick={() =>
                 handleUpdateProfile({ soundEnabled: !store.profile.soundEnabled })
               }
+              aria-pressed={!store.profile.soundEnabled}
               aria-label={store.profile.soundEnabled ? 'Mute sound' : 'Unmute sound'}
             >
-              {store.profile.soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+              {store.profile.soundEnabled ? (
+                <Volume2 size={17} aria-hidden="true" />
+              ) : (
+                <VolumeX size={17} aria-hidden="true" />
+              )}
             </button>
 
             <button
@@ -262,25 +315,36 @@ export function App() {
                   theme: store.profile.theme === 'dark' ? 'light' : 'dark',
                 })
               }
-              aria-label="Toggle color theme"
+              aria-label={
+                store.profile.theme === 'dark'
+                  ? 'Switch to light theme'
+                  : 'Switch to dark theme'
+              }
             >
-              {store.profile.theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+              {store.profile.theme === 'dark' ? (
+                <Sun size={17} aria-hidden="true" />
+              ) : (
+                <Moon size={17} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="main-container">
+      <main id="main-content" className="main-container" tabIndex={-1}>
         {activeTab === 'daily' && (
           <DailyView
             todayRecord={todayRecord}
             todayFormatted={todayFormatted}
             currentStreak={summary.currentStreak}
+            totalBrainScore={summary.totalBrainScore}
+            tierName={summary.tier.name}
             dailyGraphPoints={dailyGraphPoints}
             rangeDays={rangeDays}
             onRangeChange={setRangeDays}
-            onLaunchGame={(gameId, isDaily) => setActiveGame({ gameId, isDaily })}
+            onLaunchGame={handleLaunchGame}
+            onOpenProfile={() => setActiveTab('profile')}
           />
         )}
 
@@ -289,7 +353,7 @@ export function App() {
             categoryScores={summary.categoryScores}
             personalBests={personalBests}
             todayWorkoutIds={todayRecord.workoutGameIds}
-            onLaunchGame={(gameId, isDaily) => setActiveGame({ gameId, isDaily })}
+            onLaunchGame={handleLaunchGame}
           />
         )}
 
@@ -313,25 +377,28 @@ export function App() {
         <button
           type="button"
           className={`mobile-tab ${activeTab === 'daily' ? 'mobile-tab-active' : ''}`}
+          aria-current={activeTab === 'daily' ? 'page' : undefined}
           onClick={() => setActiveTab('daily')}
         >
-          <CalendarCheck size={20} />
+          <CalendarCheck size={20} aria-hidden="true" />
           <span>Daily</span>
         </button>
         <button
           type="button"
           className={`mobile-tab ${activeTab === 'games' ? 'mobile-tab-active' : ''}`}
+          aria-current={activeTab === 'games' ? 'page' : undefined}
           onClick={() => setActiveTab('games')}
         >
-          <Gamepad2 size={20} />
+          <Gamepad2 size={20} aria-hidden="true" />
           <span>Games</span>
         </button>
         <button
           type="button"
           className={`mobile-tab ${activeTab === 'profile' ? 'mobile-tab-active' : ''}`}
+          aria-current={activeTab === 'profile' ? 'page' : undefined}
           onClick={() => setActiveTab('profile')}
         >
-          <User size={20} />
+          <User size={20} aria-hidden="true" />
           <span>Profile</span>
         </button>
       </nav>
@@ -351,7 +418,7 @@ export function App() {
           }
           onFinishSession={handleFinishSession}
           onNextDailyGame={(nextId) => setActiveGame({ gameId: nextId, isDaily: true })}
-          onClose={() => setActiveGame(null)}
+          onClose={handleCloseGame}
         />
       )}
     </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   Award,
@@ -15,6 +15,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { AvatarEmblem, getAvatarLabel } from '../components/AvatarEmblem';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { BrainRadarChart } from '../components/charts/BrainRadarChart';
 import { DailyCategoryGraph } from '../components/charts/DailyCategoryGraph';
@@ -70,6 +71,20 @@ export function ProfileView({
   const [draftAvatar, setDraftAvatar] = useState(store.profile.avatar);
   const [confirmReset, setConfirmReset] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const cancelResetBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!confirmReset) return;
+    cancelResetBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setConfirmReset(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmReset]);
 
   const tierProgress =
     summary.tier.nextScore !== null
@@ -88,6 +103,11 @@ export function ProfileView({
     .sort((a, b) => b.playedAt.localeCompare(a.playedAt))
     .slice(0, 8);
 
+  const showNotice = (msg: string) => {
+    setStatusNotice(msg);
+    window.setTimeout(() => setStatusNotice(null), 2800);
+  };
+
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdateProfile({
@@ -95,8 +115,7 @@ export function ProfileView({
       avatar: draftAvatar,
     });
     setEditing(false);
-    setStatusNotice('Profile updated.');
-    window.setTimeout(() => setStatusNotice(null), 2600);
+    showNotice('Profile updated.');
   };
 
   const handleExportJson = () => {
@@ -111,14 +130,13 @@ export function ProfileView({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    setStatusNotice('Backup exported as JSON.');
-    window.setTimeout(() => setStatusNotice(null), 2600);
+    showNotice('Backup exported as JSON.');
   };
 
   return (
     <div className="view-stack">
       {statusNotice && (
-        <div className="toast-banner" role="status">
+        <div className="toast-banner" role="status" aria-live="polite">
           {statusNotice}
         </div>
       )}
@@ -126,9 +144,11 @@ export function ProfileView({
       {/* Profile Hero & Total Brain Score */}
       <section className="profile-hero-card">
         <div className="profile-identity">
-          <div className="profile-avatar" aria-hidden="true">
-            {store.profile.avatar}
-          </div>
+          <AvatarEmblem
+            avatar={store.profile.avatar}
+            size={30}
+            className="profile-avatar"
+          />
           <div className="profile-identity-text">
             <div className="profile-name-row">
               <h1>{store.profile.name}</h1>
@@ -140,14 +160,15 @@ export function ProfileView({
                   setDraftAvatar(store.profile.avatar);
                   setEditing((v) => !v);
                 }}
+                aria-expanded={editing}
                 aria-label="Edit profile"
               >
-                <Edit3 size={16} />
+                <Edit3 size={16} aria-hidden="true" />
               </button>
             </div>
             <div className="tier-badge" style={{ borderColor: `${summary.tier.color}66` }}>
-              <Award size={14} color={summary.tier.color} />
-              <span style={{ color: summary.tier.color }}>{summary.tier.name}</span>
+              <Award size={14} color={summary.tier.color} aria-hidden="true" />
+              <span>{summary.tier.name}</span>
             </div>
             <p className="profile-tier-desc">{summary.tier.description}</p>
           </div>
@@ -156,8 +177,10 @@ export function ProfileView({
         <div className="profile-score-panel">
           <span className="profile-score-label">Total Brain Score</span>
           <div className="profile-score-big-row">
-            <strong className="profile-score-big">{summary.totalBrainScore}</strong>
-            <span className="profile-score-max">/ 1000</span>
+            <strong className="profile-score-big mono-num">
+              {summary.totalBrainScore}
+            </strong>
+            <span className="profile-score-max mono-num">/ 1000</span>
           </div>
           <div className="tier-progress-track">
             <div
@@ -193,15 +216,18 @@ export function ProfileView({
           </div>
           <div className="form-field">
             <span>Avatar Emblem</span>
-            <div className="avatar-picker">
+            <div className="avatar-picker" role="group" aria-label="Choose avatar emblem">
               {ALLOWED_AVATARS.map((icon) => (
                 <button
                   key={icon}
                   type="button"
                   className={`avatar-opt ${draftAvatar === icon ? 'avatar-opt-active' : ''}`}
+                  aria-pressed={draftAvatar === icon}
+                  aria-label={getAvatarLabel(icon)}
+                  title={getAvatarLabel(icon)}
                   onClick={() => setDraftAvatar(icon)}
                 >
-                  {icon}
+                  <AvatarEmblem avatar={icon} size={20} className="avatar-opt-emblem" />
                 </button>
               ))}
             </div>
@@ -218,33 +244,41 @@ export function ProfileView({
       )}
 
       {/* Key Metrics Strip */}
-      <section className="kpi-grid">
+      <section className="kpi-grid" aria-label="Training summary metrics">
         <div className="kpi-card">
-          <Flame size={20} color="#F59E0B" />
+          <span className="telemetry-icon telemetry-icon-amber" aria-hidden="true">
+            <Flame size={18} />
+          </span>
           <div>
             <span>Current Streak</span>
-            <strong>{summary.currentStreak} days</strong>
+            <strong className="mono-num">{summary.currentStreak} days</strong>
           </div>
         </div>
         <div className="kpi-card">
-          <Activity size={20} color="#6366F1" />
+          <span className="telemetry-icon telemetry-icon-teal" aria-hidden="true">
+            <Activity size={18} />
+          </span>
           <div>
             <span>Sessions Played</span>
-            <strong>{summary.totalSessions}</strong>
+            <strong className="mono-num">{summary.totalSessions}</strong>
           </div>
         </div>
         <div className="kpi-card">
-          <Target size={20} color="#10B981" />
+          <span className="telemetry-icon telemetry-icon-emerald" aria-hidden="true">
+            <Target size={18} />
+          </span>
           <div>
             <span>Avg Accuracy</span>
-            <strong>{summary.avgAccuracy}%</strong>
+            <strong className="mono-num">{summary.avgAccuracy}%</strong>
           </div>
         </div>
         <div className="kpi-card">
-          <Clock size={20} color="#0EA5E9" />
+          <span className="telemetry-icon telemetry-icon-sky" aria-hidden="true">
+            <Clock size={18} />
+          </span>
           <div>
             <span>Training Time</span>
-            <strong>{summary.totalMinutes} min</strong>
+            <strong className="mono-num">{summary.totalMinutes} min</strong>
           </div>
         </div>
       </section>
@@ -266,7 +300,9 @@ export function ProfileView({
             <div className="radar-insights">
               <div className="insight-pill">
                 <span>Strongest:</span>
-                <strong style={{ color: summary.strongestCategory.colorLight }}>
+                <strong
+                  style={{ color: `var(--cat-${summary.strongestCategory.id}-text)` }}
+                >
                   {summary.strongestCategory.name}
                 </strong>
               </div>
@@ -274,7 +310,9 @@ export function ProfileView({
                 summary.weakestCategory.id !== summary.strongestCategory.id && (
                   <div className="insight-pill">
                     <span>Focus Next:</span>
-                    <strong style={{ color: summary.weakestCategory.colorLight }}>
+                    <strong
+                      style={{ color: `var(--cat-${summary.weakestCategory.id}-text)` }}
+                    >
                       {summary.weakestCategory.name}
                     </strong>
                   </div>
@@ -301,16 +339,25 @@ export function ProfileView({
                     <span className="mastery-cat-label">
                       <span
                         className="mastery-icon"
-                        style={{ backgroundColor: `${cat.color}22`, color: cat.colorLight }}
+                        style={{
+                          backgroundColor: `${cat.color}1F`,
+                          color: `var(--cat-${catId}-text)`,
+                        }}
+                        aria-hidden="true"
                       >
                         <CategoryIcon category={catId} size={15} />
                       </span>
                       <span>
                         <strong>{cat.name}</strong>
-                        <small>{cat.skillLabel} · {plays} plays</small>
+                        <small>
+                          {cat.skillLabel} · {plays} plays
+                        </small>
                       </span>
                     </span>
-                    <strong className="mastery-score" style={{ color: cat.colorLight }}>
+                    <strong
+                      className="mastery-score mono-num"
+                      style={{ color: `var(--cat-${catId}-text)` }}
+                    >
                       {score}
                     </strong>
                   </div>
@@ -363,7 +410,11 @@ export function ProfileView({
                   <div className="history-left">
                     <span
                       className="mastery-icon"
-                      style={{ backgroundColor: `${cat.color}22`, color: cat.colorLight }}
+                      style={{
+                        backgroundColor: `${cat.color}1F`,
+                        color: `var(--cat-${session.category}-text)`,
+                      }}
+                      aria-hidden="true"
                     >
                       <CategoryIcon category={session.category} size={15} />
                     </span>
@@ -375,7 +426,10 @@ export function ProfileView({
                     </div>
                   </div>
                   <div className="history-right">
-                    <strong style={{ color: cat.colorLight }}>
+                    <strong
+                      className="mono-num"
+                      style={{ color: `var(--cat-${session.category}-text)` }}
+                    >
                       {session.normalizedScore}
                     </strong>
                     <span>pts</span>
@@ -408,7 +462,11 @@ export function ProfileView({
               onUpdateProfile({ theme: store.profile.theme === 'dark' ? 'light' : 'dark' })
             }
           >
-            {store.profile.theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            {store.profile.theme === 'dark' ? (
+              <Sun size={17} aria-hidden="true" />
+            ) : (
+              <Moon size={17} aria-hidden="true" />
+            )}
             <span>
               Theme: <strong>{store.profile.theme === 'dark' ? 'Dark' : 'Light'}</strong>
             </span>
@@ -419,7 +477,11 @@ export function ProfileView({
             className="setting-btn"
             onClick={() => onUpdateProfile({ soundEnabled: !store.profile.soundEnabled })}
           >
-            {store.profile.soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            {store.profile.soundEnabled ? (
+              <Volume2 size={17} aria-hidden="true" />
+            ) : (
+              <VolumeX size={17} aria-hidden="true" />
+            )}
             <span>
               Sound: <strong>{store.profile.soundEnabled ? 'On' : 'Muted'}</strong>
             </span>
@@ -430,16 +492,15 @@ export function ProfileView({
             className="setting-btn"
             onClick={() => {
               onLoadSampleData();
-              setStatusNotice('Loaded 14-day sample training history.');
-              window.setTimeout(() => setStatusNotice(null), 2600);
+              showNotice('Loaded 14-day sample training history.');
             }}
           >
-            <Sparkles size={17} />
+            <Sparkles size={17} aria-hidden="true" />
             <span>Load 14-Day Sample Graph</span>
           </button>
 
           <button type="button" className="setting-btn" onClick={handleExportJson}>
-            <Download size={17} />
+            <Download size={17} aria-hidden="true" />
             <span>Export JSON Backup</span>
           </button>
 
@@ -448,27 +509,34 @@ export function ProfileView({
             className="setting-btn setting-btn-danger"
             onClick={() => setConfirmReset(true)}
           >
-            <Trash2 size={17} />
+            <Trash2 size={17} aria-hidden="true" />
             <span>Reset All Progress</span>
           </button>
         </div>
 
         <p className="privacy-footnote">
-          <Database size={13} /> Offline-ready PWA · Scores stay locally in your browser.
+          <Database size={13} aria-hidden="true" /> Offline-ready PWA · Scores stay locally in
+          your browser.
         </p>
       </section>
 
       {/* Safe In-App Reset Confirmation */}
       {confirmReset && (
-        <div className="confirm-overlay" role="alertdialog" aria-modal="true">
+        <div
+          className="confirm-overlay"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="reset-dialog-title"
+        >
           <div className="confirm-box">
-            <h4>Reset all Memo-It progress?</h4>
+            <h4 id="reset-dialog-title">Reset all Memo-It progress?</h4>
             <p>
               This permanently clears all saved sessions, streaks, and daily score graphs on this
               device.
             </p>
             <div className="confirm-actions">
               <button
+                ref={cancelResetBtnRef}
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => setConfirmReset(false)}
@@ -481,8 +549,7 @@ export function ProfileView({
                 onClick={() => {
                   onResetAllData();
                   setConfirmReset(false);
-                  setStatusNotice('All progress cleared.');
-                  window.setTimeout(() => setStatusNotice(null), 2600);
+                  showNotice('All progress cleared.');
                 }}
               >
                 Reset Everything

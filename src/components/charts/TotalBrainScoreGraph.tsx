@@ -64,7 +64,7 @@ export function TotalBrainScoreGraph({
           <div className="chart-title-row">
             <h3 className="chart-title">Total Brain Score Trend</h3>
             {hasData && (
-              <span className={`delta-badge ${delta >= 0 ? 'delta-up' : 'delta-down'}`}>
+              <span className={`delta-badge mono-num ${delta >= 0 ? 'delta-up' : 'delta-down'}`}>
                 {delta >= 0 ? `+${delta}` : delta} pts
               </span>
             )}
@@ -78,6 +78,7 @@ export function TotalBrainScoreGraph({
           <button
             type="button"
             className={`filter-pill ${showCategories ? 'filter-pill-active' : ''}`}
+            aria-pressed={showCategories}
             onClick={() => setShowCategories((v) => !v)}
           >
             Category Lines
@@ -88,6 +89,7 @@ export function TotalBrainScoreGraph({
                 key={days}
                 type="button"
                 className={`seg-btn ${rangeDays === days ? 'seg-btn-active' : ''}`}
+                aria-pressed={rangeDays === days}
                 onClick={() => {
                   setHoverIdx(null);
                   onRangeChange(days);
@@ -109,8 +111,8 @@ export function TotalBrainScoreGraph({
         >
           <defs>
             <linearGradient id="totalBrainArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6366F1" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#6366F1" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#14B8A6" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -151,7 +153,7 @@ export function TotalBrainScoreGraph({
                       fill="none"
                       stroke={CATEGORIES[cat].color}
                       strokeWidth={1.6}
-                      opacity={0.58}
+                      opacity={0.55}
                     />
                   );
                 })}
@@ -159,7 +161,7 @@ export function TotalBrainScoreGraph({
               <path
                 d={linePath}
                 fill="none"
-                stroke="#818CF8"
+                stroke="#14B8A6"
                 strokeWidth={3.2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -172,15 +174,15 @@ export function TotalBrainScoreGraph({
                     y1={padTop}
                     x2={xFor(safeIdx)}
                     y2={padTop + plotH}
-                    stroke="#818CF8"
+                    stroke="#14B8A6"
                     strokeDasharray="4 4"
-                    opacity={0.6}
+                    opacity={0.65}
                   />
                   <circle
                     cx={xFor(safeIdx)}
                     cy={yFor(activePoint.totalBrainScore)}
                     r={6}
-                    fill="#6366F1"
+                    fill="#0D9488"
                     stroke="#FFFFFF"
                     strokeWidth={2}
                   />
@@ -215,9 +217,19 @@ export function TotalBrainScoreGraph({
                   width={slot}
                   height={plotH + padBottom}
                   fill="transparent"
-                  style={{ cursor: 'pointer' }}
+                  className="chart-hit-target"
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${p.label}: Total Brain Score ${p.totalBrainScore}`}
                   onMouseEnter={() => setHoverIdx(idx)}
                   onClick={() => setHoverIdx(idx)}
+                  onFocus={() => setHoverIdx(idx)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setHoverIdx(idx);
+                    }
+                  }}
                 />
               </g>
             );
@@ -235,12 +247,18 @@ export function TotalBrainScoreGraph({
         <div className="trend-snapshot">
           <div className="trend-snapshot-main">
             <span className="trend-date">{activePoint.label}</span>
-            <strong>Total Brain Score: {activePoint.totalBrainScore}</strong>
+            <strong className="mono-num">
+              Total Brain Score: {activePoint.totalBrainScore}
+            </strong>
           </div>
           <div className="trend-snapshot-cats">
             {CATEGORY_IDS.map((cat) => (
-              <span key={cat} className="trend-cat-pill">
-                <span className="legend-dot" style={{ backgroundColor: CATEGORIES[cat].color }} />
+              <span key={cat} className="trend-cat-pill mono-num">
+                <span
+                  className="legend-dot"
+                  style={{ backgroundColor: CATEGORIES[cat].color }}
+                  aria-hidden="true"
+                />
                 {CATEGORIES[cat].shortName} {activePoint.byCategory[cat]}
               </span>
             ))}

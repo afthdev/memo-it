@@ -83,6 +83,7 @@ export function DailyCategoryGraph({
             <button
               type="button"
               className={`seg-btn ${mode === 'bars' ? 'seg-btn-active' : ''}`}
+              aria-pressed={mode === 'bars'}
               onClick={() => setMode('bars')}
             >
               Bars
@@ -90,6 +91,7 @@ export function DailyCategoryGraph({
             <button
               type="button"
               className={`seg-btn ${mode === 'lines' ? 'seg-btn-active' : ''}`}
+              aria-pressed={mode === 'lines'}
               onClick={() => setMode('lines')}
             >
               Lines
@@ -102,6 +104,7 @@ export function DailyCategoryGraph({
                 key={days}
                 type="button"
                 className={`seg-btn ${rangeDays === days ? 'seg-btn-active' : ''}`}
+                aria-pressed={rangeDays === days}
                 onClick={() => {
                   setSelectedIdx(null);
                   onRangeChange(days);
@@ -118,6 +121,7 @@ export function DailyCategoryGraph({
         <button
           type="button"
           className={`filter-pill ${activeCategory === 'all' ? 'filter-pill-active' : ''}`}
+          aria-pressed={activeCategory === 'all'}
           onClick={() => setActiveCategory('all')}
         >
           All Categories
@@ -130,18 +134,23 @@ export function DailyCategoryGraph({
               key={cat}
               type="button"
               className={`filter-pill ${active ? 'filter-pill-active' : ''}`}
+              aria-pressed={active}
               style={
                 active
                   ? {
                       borderColor: meta.color,
-                      backgroundColor: `${meta.color}24`,
-                      color: meta.colorLight,
+                      backgroundColor: `${meta.color}20`,
+                      color: `var(--cat-${cat}-text)`,
                     }
                   : undefined
               }
               onClick={() => setActiveCategory(active ? 'all' : cat)}
             >
-              <span className="legend-dot" style={{ backgroundColor: meta.color }} />
+              <span
+                className="legend-dot"
+                style={{ backgroundColor: meta.color }}
+                aria-hidden="true"
+              />
               {meta.name}
             </button>
           );
@@ -186,7 +195,7 @@ export function DailyCategoryGraph({
             />
           )}
 
-          {/* Bars mode: per-category mini bars or stacked average segments */}
+          {/* Bars mode */}
           {mode === 'bars' &&
             points.map((point, idx) => {
               const cx = xForIndex(idx);
@@ -212,7 +221,6 @@ export function DailyCategoryGraph({
                 );
               }
 
-              // All categories: proportional stacked bar summing up to dailyScore height
               const activeCats = CATEGORY_IDS.filter((c) => (point.byCategory[c] ?? 0) > 0);
               const totalCatSum = activeCats.reduce(
                 (sum, c) => sum + (point.byCategory[c] ?? 0),
@@ -245,7 +253,7 @@ export function DailyCategoryGraph({
               );
             })}
 
-          {/* Lines mode: per-category lines */}
+          {/* Lines mode */}
           {mode === 'lines' &&
             visibleCategories.map((cat) => {
               const pathSegs: string[] = [];
@@ -294,16 +302,16 @@ export function DailyCategoryGraph({
               fill="none"
               stroke={
                 activeCategory === 'all'
-                  ? 'var(--text-primary)'
-                  : CATEGORIES[activeCategory].colorLight
+                  ? 'var(--accent-light)'
+                  : CATEGORIES[activeCategory].color
               }
               strokeWidth={2}
               strokeDasharray="4 4"
-              opacity={0.7}
+              opacity={0.8}
             />
           )}
 
-          {/* X-axis labels & invisible click hit targets */}
+          {/* X-axis labels & keyboard-accessible hit targets */}
           {points.map((point, idx) => {
             const cx = xForIndex(idx);
             const showLabel =
@@ -329,9 +337,19 @@ export function DailyCategoryGraph({
                   width={slotW}
                   height={plotH + padBottom}
                   fill="transparent"
-                  style={{ cursor: 'pointer' }}
+                  className="chart-hit-target"
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${point.fullDateLabel}: Daily Score ${point.dailyScore}, ${point.games.length} games`}
                   onClick={() => setSelectedIdx(idx)}
                   onMouseEnter={() => setSelectedIdx(idx)}
+                  onFocus={() => setSelectedIdx(idx)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedIdx(idx);
+                    }
+                  }}
                 />
               </g>
             );
@@ -358,7 +376,7 @@ export function DailyCategoryGraph({
             </div>
             <div className="day-inspector-score">
               <span className="day-inspector-score-label">Daily Score</span>
-              <strong>{selectedPoint.dailyScore}</strong>
+              <strong className="mono-num">{selectedPoint.dailyScore}</strong>
             </div>
           </div>
 
@@ -368,12 +386,19 @@ export function DailyCategoryGraph({
                 const cat = CATEGORIES[g.category];
                 return (
                   <div key={`${g.gameId}-${g.category}`} className="day-game-chip">
-                    <span className="legend-dot" style={{ backgroundColor: cat.color }} />
+                    <span
+                      className="legend-dot"
+                      style={{ backgroundColor: cat.color }}
+                      aria-hidden="true"
+                    />
                     <div className="day-game-info">
                       <span className="day-game-title">{g.title}</span>
                       <span className="day-game-cat">{cat.name}</span>
                     </div>
-                    <strong className="day-game-val" style={{ color: cat.colorLight }}>
+                    <strong
+                      className="day-game-val mono-num"
+                      style={{ color: `var(--cat-${g.category}-text)` }}
+                    >
                       {g.score}
                     </strong>
                   </div>

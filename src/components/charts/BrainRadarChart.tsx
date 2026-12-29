@@ -40,8 +40,8 @@ export function BrainRadarChart({ categoryScores, totalBrainScore }: BrainRadarC
       >
         <defs>
           <radialGradient id="memoRadarFill" cx="50%" cy="50%" r="55%">
-            <stop offset="0%" stopColor="#818CF8" stopOpacity="0.52" />
-            <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0.16" />
+            <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0.14" />
           </radialGradient>
         </defs>
 
@@ -80,7 +80,7 @@ export function BrainRadarChart({ categoryScores, totalBrainScore }: BrainRadarC
         <polygon
           points={polygonPoints}
           fill="url(#memoRadarFill)"
-          stroke="#818CF8"
+          stroke="#14B8A6"
           strokeWidth={2.5}
           strokeLinejoin="round"
         />
@@ -116,7 +116,7 @@ export function BrainRadarChart({ categoryScores, totalBrainScore }: BrainRadarC
                 y={labelPos.y + 12}
                 textAnchor="middle"
                 className="radar-label-score"
-                style={{ fill: meta.colorLight }}
+                style={{ fill: `var(--cat-${cat}-text)` }}
               >
                 {score}
               </text>

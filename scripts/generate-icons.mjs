@@ -101,19 +101,19 @@ function renderIcon(size, maskable) {
       }
       if (alpha === 0) continue;
 
-      // Gradient background: Indigo -> Violet -> Deep Sky
+      // Gradient background: Teal -> Cyan -> Deep Sky
       const t = (x + y) / (size * 2);
-      let r = Math.round(99 * (1 - t) + 14 * t);
-      let g = Math.round(102 * (1 - t) + 165 * t);
-      let b = Math.round(241 * (1 - t) + 233 * t);
+      let r = Math.round(13 * (1 - t) + 2 * t);
+      let g = Math.round(148 * (1 - t) + 132 * t);
+      let b = Math.round(136 * (1 - t) + 199 * t);
 
       // Subtle inner dark neural medallion
       const distCenter = Math.hypot(x - cx, y - cy);
       if (distCenter < hexR * 1.18) {
         const mix = 0.28;
-        r = Math.round(r * (1 - mix) + 11 * mix);
-        g = Math.round(g * (1 - mix) + 17 * mix);
-        b = Math.round(b * (1 - mix) + 32 * mix);
+        r = Math.round(r * (1 - mix) + 7 * mix);
+        g = Math.round(g * (1 - mix) + 14 * mix);
+        b = Math.round(b * (1 - mix) + 20 * mix);
       }
 
       // Draw hexagon edges & spokes in crisp white
@@ -142,9 +142,9 @@ function renderIcon(size, maskable) {
         g = 255;
         b = 255;
       } else if (distCenter <= innerR * 1.32) {
-        r = 165;
-        g = 180;
-        b = 252;
+        r = 94;
+        g = 234;
+        b = 212;
       }
 
       // 6 colored cognitive nodes
