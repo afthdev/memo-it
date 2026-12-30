@@ -166,9 +166,10 @@ export function DailyView({
             const isNext = !isComplete && nextGameId === gameId;
 
             return (
-              <button
+              <article
                 key={gameId}
-                type="button"
+                role="button"
+                tabIndex={0}
                 className={`circuit-card stagger-item ${done ? 'circuit-card-done' : ''} ${isNext ? 'circuit-card-next' : ''}`}
                 style={{
                   ['--cat-color' as string]: cat.color,
@@ -177,6 +178,12 @@ export function DailyView({
                   ['--stagger-index' as string]: idx,
                 }}
                 onClick={() => onLaunchGame(gameId, true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onLaunchGame(gameId, true);
+                  }
+                }}
               >
                 {/* Illustrated Game Stage Banner */}
                 <div className="circuit-art-stage">
@@ -218,7 +225,7 @@ export function DailyView({
                     </span>
                   </div>
                 </div>
-              </button>
+              </article>
             );
           })}
         </div>

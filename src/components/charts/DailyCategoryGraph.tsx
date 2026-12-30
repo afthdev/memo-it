@@ -165,7 +165,7 @@ export function DailyCategoryGraph({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="chart-svg"
-          role="img"
+          role="group"
           aria-label="Daily brain training scores by category chart"
         >
           {/* Horizontal gridlines */}

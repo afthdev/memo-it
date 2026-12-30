@@ -311,24 +311,6 @@ export function App() {
 
           {/* Right Quick Status & Actions */}
           <div className="top-nav-right">
-            {isOffline && (
-              <span className="offline-pill" role="status">
-                <WifiOff size={13} aria-hidden="true" />
-                <span>Offline</span>
-              </span>
-            )}
-
-            {installPrompt && (
-              <button
-                type="button"
-                className="install-pill"
-                onClick={() => void handleInstallApp()}
-              >
-                <Download size={14} aria-hidden="true" />
-                <span>Install</span>
-              </button>
-            )}
-
             <button
               type="button"
               className="stat-chip stat-chip-score"
@@ -387,6 +369,28 @@ export function App() {
             </button>
           </div>
         </div>
+
+        {(isOffline || installPrompt) && (
+          <div className="top-nav-subbar">
+            {isOffline && (
+              <span className="offline-pill" role="status">
+                <WifiOff size={13} aria-hidden="true" />
+                <span>Offline</span>
+              </span>
+            )}
+
+            {installPrompt && (
+              <button
+                type="button"
+                className="install-pill"
+                onClick={() => void handleInstallApp()}
+              >
+                <Download size={14} aria-hidden="true" />
+                <span>Install</span>
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Main Content */}

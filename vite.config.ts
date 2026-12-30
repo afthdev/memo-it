@@ -26,7 +26,7 @@ export default defineConfig({
         name: 'Memo-It — Daily Brain Training',
         short_name: 'Memo-It',
         description:
-          '100 interactive games across 7 cognitive domains (Memory, Math, Focus, Logic, Speed, Language, Spatial & Visual) plus unscored local multiplayer Party mode.',
+          '122 interactive games across 7 cognitive domains (Memory, Math, Focus, Logic, Speed, Language, Spatial & Visual) plus unscored local multiplayer Party mode.',
         lang: 'en',
         start_url: '/',
         scope: '/',

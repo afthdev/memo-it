@@ -72,6 +72,15 @@ export function ProfileView({
   const [confirmReset, setConfirmReset] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const cancelResetBtnRef = useRef<HTMLButtonElement | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!confirmReset) return;
@@ -105,7 +114,13 @@ export function ProfileView({
 
   const showNotice = (msg: string) => {
     setStatusNotice(msg);
-    window.setTimeout(() => setStatusNotice(null), 2800);
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    noticeTimerRef.current = window.setTimeout(() => {
+      setStatusNotice(null);
+      noticeTimerRef.current = null;
+    }, 2800);
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {

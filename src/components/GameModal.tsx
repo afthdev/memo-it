@@ -205,11 +205,19 @@ export function GameModal({
   return (
     <div
       className="game-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label={game.title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !confirmExit) {
+          handleExitAttempt();
+        }
+      }}
     >
-      <div ref={modalShellRef} className="game-modal-shell">
+      <div
+        ref={modalShellRef}
+        className="game-modal-shell"
+        role="dialog"
+        aria-modal="true"
+        aria-label={game.title}
+      >
         {/* Top Bar */}
         <header className="game-modal-header">
           <div className="game-modal-title-group">

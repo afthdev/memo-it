@@ -106,7 +106,7 @@ export function TotalBrainScoreGraph({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="chart-svg"
-          role="img"
+          role="group"
           aria-label="Total Brain Score progression chart"
         >
           <defs>
@@ -201,6 +201,10 @@ export function TotalBrainScoreGraph({
               idx === lastIdx ||
               (idx % step === 0 && lastIdx - idx >= minGapToEnd);
             const slot = plotW / Math.max(1, points.length - 1);
+            const plotLeft = padLeft;
+            const plotRight = width - padRight;
+            const hitX = Math.max(plotLeft, cx - slot / 2);
+            const hitW = Math.max(1, Math.min(plotRight, cx + slot / 2) - hitX);
             return (
               <g key={`tot-${p.dateKey}`}>
                 {showLabel && (
@@ -214,9 +218,9 @@ export function TotalBrainScoreGraph({
                   </text>
                 )}
                 <rect
-                  x={cx - slot / 2}
+                  x={hitX}
                   y={padTop}
-                  width={slot}
+                  width={hitW}
                   height={plotH + padBottom}
                   fill="transparent"
                   className="chart-hit-target"

@@ -204,11 +204,10 @@ export function GamesView({
       </div>
 
       {/* Category Filter Pills (clean wrapping — zero awkward clipping) */}
-      <div className="category-strip" role="tablist" aria-label="Game categories">
+      <div className="category-strip" role="group" aria-label="Filter by game category">
         <button
           type="button"
-          role="tab"
-          aria-selected={selectedCategory === 'all'}
+          aria-pressed={selectedCategory === 'all'}
           className={`cat-tab ${selectedCategory === 'all' ? 'cat-tab-active' : ''}`}
           onClick={() => setSelectedCategory('all')}
         >
@@ -224,8 +223,7 @@ export function GamesView({
             <button
               key={catId}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               className={`cat-tab ${active ? 'cat-tab-active' : ''}`}
               style={
                 active
