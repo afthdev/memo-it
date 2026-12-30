@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 
 describe('Memo-It PWA App UI', () => {
@@ -232,5 +232,29 @@ describe('Memo-It PWA App UI', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Reset Filters/i }));
     expect(screen.getByText('Pattern Matrix')).toBeInTheDocument();
+  });
+
+  it('shows dismissible LangLen-style install banner outside header and renders watermark', () => {
+    render(<App />);
+    expect(screen.getByText('Crafted by afthdev.ai')).toBeInTheDocument();
+
+    const promptMock = vi.fn().mockResolvedValue(undefined);
+    const installEvent = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: promptMock,
+      userChoice: Promise.resolve({ outcome: 'dismissed' as const }),
+    });
+
+    act(() => {
+      window.dispatchEvent(installEvent);
+    });
+
+    const header = document.querySelector('header.top-nav') as HTMLElement;
+    expect(within(header).queryByRole('button', { name: /^Install$/i })).not.toBeInTheDocument();
+
+    const banner = screen.getByRole('region', { name: /Install Memo-It app/i });
+    expect(within(banner).getByRole('button', { name: /^Install$/i })).toBeInTheDocument();
+
+    fireEvent.click(within(banner).getByRole('button', { name: /Dismiss install banner/i }));
+    expect(screen.queryByRole('region', { name: /Install Memo-It app/i })).not.toBeInTheDocument();
   });
 });

@@ -619,18 +619,67 @@ h3 {
   color: #d97706;
 }
 
-.install-pill {
+.install-banner {
+  width: calc(100% - 32px);
+  max-width: calc(1080px - 32px);
+  margin: 12px auto 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border-subtle));
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.install-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.install-banner-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
   border: none;
   background: var(--cta-bg);
   color: var(--cta-text);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.install-banner-btn:hover {
+  background: var(--cta-hover);
+}
+
+.install-banner-dismiss {
+  min-width: 36px;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+}
+
+.app-watermark {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 4px var(--space-4) var(--space-4);
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
 }
 
 .icon-btn {
@@ -4979,6 +5028,11 @@ h3 {
 
   .main-container {
     padding: var(--space-7) var(--space-6) var(--space-8);
+  }
+
+  .install-banner {
+    width: calc(100% - 48px);
+    max-width: calc(1080px - 48px);
   }
 
   .desktop-tabs {

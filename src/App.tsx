@@ -11,6 +11,7 @@ import {
   Volume2,
   VolumeX,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { BrandMark } from './components/BrandMark';
 import { GameModal, type CupSessionState } from './components/GameModal';
@@ -59,6 +60,7 @@ export function App() {
   );
   const [cupSession, setCupSession] = useState<CupSessionState | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [dismissInstall, setDismissInstall] = useState(false);
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
@@ -244,8 +246,10 @@ export function App() {
   const handleInstallApp = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
-    await installPrompt.userChoice;
-    setInstallPrompt(null);
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
   };
 
   const nextDailyGameId = useMemo(() => {
@@ -370,28 +374,39 @@ export function App() {
           </div>
         </div>
 
-        {(isOffline || installPrompt) && (
+        {isOffline && (
           <div className="top-nav-subbar">
-            {isOffline && (
-              <span className="offline-pill" role="status">
-                <WifiOff size={13} aria-hidden="true" />
-                <span>Offline</span>
-              </span>
-            )}
-
-            {installPrompt && (
-              <button
-                type="button"
-                className="install-pill"
-                onClick={() => void handleInstallApp()}
-              >
-                <Download size={14} aria-hidden="true" />
-                <span>Install</span>
-              </button>
-            )}
+            <span className="offline-pill" role="status">
+              <WifiOff size={13} aria-hidden="true" />
+              <span>Offline</span>
+            </span>
           </div>
         )}
       </header>
+
+      {installPrompt && !dismissInstall && (
+        <div className="install-banner" role="region" aria-label="Install Memo-It app">
+          <span>Install Memo-It for offline daily training</span>
+          <div className="install-banner-actions">
+            <button
+              type="button"
+              className="install-banner-btn"
+              onClick={() => void handleInstallApp()}
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>Install</span>
+            </button>
+            <button
+              type="button"
+              className="icon-btn install-banner-dismiss"
+              onClick={() => setDismissInstall(true)}
+              aria-label="Dismiss install banner"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <main id="main-content" className="main-container" tabIndex={-1}>
@@ -434,6 +449,10 @@ export function App() {
           />
         )}
       </main>
+
+      <footer className="app-watermark">
+        <span>Crafted by afthdev.ai</span>
+      </footer>
 
       {/* Mobile Bottom Tab Bar */}
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
