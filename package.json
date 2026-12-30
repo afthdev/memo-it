@@ -2,7 +2,7 @@
   "name": "memo-it",
   "private": true,
   "version": "1.0.0",
-  "description": "Memo-It — 120-Game Daily Brain Training, Almanac Zen Puzzles & Local 2-Player Cup PWA",
+  "description": "Memo-It — 122-Game Daily Brain Training & Local 2-Player Cup PWA across 8 genres",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

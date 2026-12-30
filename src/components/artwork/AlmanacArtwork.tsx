@@ -132,8 +132,8 @@ export function renderAlmanacArtwork(gameId: AlmanacGameId, className = ''): Rea
                     width="22"
                     height="20"
                     rx="4"
-                    fill={lit ? '#0369A1' : 'var(--bg-card)'}
-                    stroke="#0369A1"
+                    fill={lit ? '#D97706' : 'var(--bg-card)'}
+                    stroke="#D97706"
                     strokeWidth="1.4"
                   />
                   <text
@@ -214,11 +214,11 @@ export function renderAlmanacArtwork(gameId: AlmanacGameId, className = ''): Rea
     case 'almanac-bridges':
       return (
         <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
-          <line x1="42" y1="26" x2="118" y2="26" stroke="#0369A1" strokeWidth="2.8" />
-          <line x1="42" y1="32" x2="118" y2="32" stroke="#0369A1" strokeWidth="2.8" />
-          <line x1="42" y1="29" x2="42" y2="66" stroke="#0369A1" strokeWidth="3.2" />
-          <line x1="118" y1="29" x2="118" y2="66" stroke="#0369A1" strokeWidth="3.2" />
-          <line x1="42" y1="66" x2="118" y2="66" stroke="#0369A1" strokeWidth="3.2" />
+          <line x1="42" y1="26" x2="118" y2="26" stroke="#D97706" strokeWidth="2.8" />
+          <line x1="42" y1="32" x2="118" y2="32" stroke="#D97706" strokeWidth="2.8" />
+          <line x1="42" y1="29" x2="42" y2="66" stroke="#D97706" strokeWidth="3.2" />
+          <line x1="118" y1="29" x2="118" y2="66" stroke="#D97706" strokeWidth="3.2" />
+          <line x1="42" y1="66" x2="118" y2="66" stroke="#D97706" strokeWidth="3.2" />
           {[
             { x: 42, y: 29, n: '3' },
             { x: 118, y: 29, n: '3' },
@@ -226,7 +226,7 @@ export function renderAlmanacArtwork(gameId: AlmanacGameId, className = ''): Rea
             { x: 118, y: 66, n: '2' },
           ].map((isl, i) => (
             <g key={i}>
-              <circle cx={isl.x} cy={isl.y} r="12" fill={i === 0 ? '#15803D' : 'var(--bg-card)'} stroke="#0369A1" strokeWidth="2.2" />
+              <circle cx={isl.x} cy={isl.y} r="12" fill={i === 0 ? '#D97706' : 'var(--bg-card)'} stroke="#D97706" strokeWidth="2.2" />
               <text x={isl.x} y={isl.y + 4} textAnchor="middle" fill={i === 0 ? '#FFFFFF' : 'var(--text-primary)'} fontSize="11" fontWeight="800" fontFamily="ui-monospace, monospace">{isl.n}</text>
             </g>
           ))}
@@ -236,15 +236,15 @@ export function renderAlmanacArtwork(gameId: AlmanacGameId, className = ''): Rea
     case 'almanac-atoms':
       return (
         <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
-          <line x1="50" y1="30" x2="110" y2="30" stroke="#7E22CE" strokeWidth="2.5" />
-          <line x1="50" y1="36" x2="110" y2="36" stroke="#7E22CE" strokeWidth="2.5" />
-          <line x1="50" y1="33" x2="80" y2="68" stroke="#7E22CE" strokeWidth="3" />
-          <line x1="110" y1="33" x2="80" y2="68" stroke="#7E22CE" strokeWidth="3" />
-          <circle cx="50" cy="33" r="13" fill="var(--bg-card)" stroke="#7E22CE" strokeWidth="2.2" />
-          <text x="50" y="37" textAnchor="middle" fill="#7E22CE" fontSize="10.5" fontWeight="900">N·3</text>
-          <circle cx="110" cy="33" r="13" fill="var(--bg-card)" stroke="#7E22CE" strokeWidth="2.2" />
-          <text x="110" y="37" textAnchor="middle" fill="#7E22CE" fontSize="10.5" fontWeight="900">N·3</text>
-          <circle cx="80" cy="68" r="13" fill="#15803D" className="art-pulse-core" />
+          <line x1="50" y1="30" x2="110" y2="30" stroke="#D97706" strokeWidth="2.5" />
+          <line x1="50" y1="36" x2="110" y2="36" stroke="#D97706" strokeWidth="2.5" />
+          <line x1="50" y1="33" x2="80" y2="68" stroke="#D97706" strokeWidth="3" />
+          <line x1="110" y1="33" x2="80" y2="68" stroke="#D97706" strokeWidth="3" />
+          <circle cx="50" cy="33" r="13" fill="var(--bg-card)" stroke="#D97706" strokeWidth="2.2" />
+          <text x="50" y="37" textAnchor="middle" fill="#B45309" fontSize="10.5" fontWeight="900">N·3</text>
+          <circle cx="110" cy="33" r="13" fill="var(--bg-card)" stroke="#D97706" strokeWidth="2.2" />
+          <text x="110" y="37" textAnchor="middle" fill="#B45309" fontSize="10.5" fontWeight="900">N·3</text>
+          <circle cx="80" cy="68" r="13" fill="#D97706" className="art-pulse-core" />
           <text x="80" y="72" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="900">O·2</text>
         </svg>
       );

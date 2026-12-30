@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALMANAC_GAMES,
   BRAIN_CATEGORY_IDS,
   CATEGORIES,
   CATEGORY_IDS,
   CUP_ELIGIBLE_GAMES,
   GAMES,
   GAMES_BY_ID,
-  TWO_PLAYER_GAMES,
 } from '../data/categories';
 import {
   buildDailyGraphSeries,
@@ -27,24 +25,22 @@ import {
 } from '../lib/storage';
 import type { CategoryId } from '../types/brain';
 
-describe('Memo-It 120-game catalog (incl. 13 Almanac & 20 Party), daily workouts & Cup eligibility', () => {
-  it('provides 120 games across all 8 genres including all 13 Almanac puzzles and 7 new 2-Player duels', () => {
-    expect(GAMES).toHaveLength(120);
+describe('Memo-It 122-game catalog across 8 existing genres, daily workouts & Cup eligibility', () => {
+  it('provides 122 games distributed across only the 8 existing genres with no separate Almanac genre', () => {
+    expect(GAMES).toHaveLength(122);
     expect(CATEGORY_IDS).toHaveLength(8);
     expect(BRAIN_CATEGORY_IDS).toHaveLength(7);
-    expect(ALMANAC_GAMES).toHaveLength(13);
-    expect(TWO_PLAYER_GAMES).toHaveLength(7);
-    expect(CUP_ELIGIBLE_GAMES.length).toBeGreaterThanOrEqual(11);
+    expect(CUP_ELIGIBLE_GAMES.length).toBeGreaterThanOrEqual(13);
 
     const expectedCounts: Record<CategoryId, number> = {
       memory: 13,
-      math: 12,
-      focus: 13,
-      logic: 21,
+      math: 15,
+      focus: 14,
+      logic: 17,
       speed: 12,
       language: 12,
       spatial: 17,
-      party: 20,
+      party: 22,
     };
 
     for (const cat of CATEGORY_IDS) {
@@ -52,9 +48,29 @@ describe('Memo-It 120-game catalog (incl. 13 Almanac & 20 Party), daily workouts
       expect(count).toBe(expectedCounts[cat]);
     }
 
-    // All 13 Almanac puzzles are scored cognitive domains; all 20 Party games remain unscored
-    expect(ALMANAC_GAMES.every((g) => CATEGORIES[g.category].countsForBrainScore)).toBe(true);
-    expect(TWO_PLAYER_GAMES.every((g) => !CATEGORIES[g.category].countsForBrainScore && g.supportsAi)).toBe(true);
+    // Verify Guess the Person & Guess the Animal are unscored Party games with AI & Cup support
+    expect(GAMES_BY_ID['party-guess-person'].category).toBe('party');
+    expect(GAMES_BY_ID['party-guess-person'].supportsAi).toBe(true);
+    expect(GAMES_BY_ID['party-guess-person'].cupEligible).toBe(true);
+    expect(GAMES_BY_ID['party-guess-animal'].category).toBe('party');
+    expect(GAMES_BY_ID['party-guess-animal'].supportsAi).toBe(true);
+    expect(GAMES_BY_ID['party-guess-animal'].cupEligible).toBe(true);
+
+    // Verify Math/Focus/Logic/Spatial distribution of the 13 added puzzles
+    expect(GAMES_BY_ID['almanac-mosaic'].category).toBe('math');
+    expect(GAMES_BY_ID['almanac-bridges'].category).toBe('math');
+    expect(GAMES_BY_ID['almanac-atoms'].category).toBe('math');
+    expect(GAMES_BY_ID['almanac-snap'].category).toBe('focus');
+    expect(GAMES_BY_ID['almanac-sets'].category).toBe('focus');
+    expect(GAMES_BY_ID['almanac-kings'].category).toBe('logic');
+    expect(GAMES_BY_ID['almanac-mambo'].category).toBe('logic');
+    expect(GAMES_BY_ID['almanac-tower'].category).toBe('logic');
+    expect(GAMES_BY_ID['almanac-lits'].category).toBe('logic');
+    expect(GAMES_BY_ID['almanac-shikaku'].category).toBe('spatial');
+    expect(GAMES_BY_ID['almanac-pipes'].category).toBe('spatial');
+    expect(GAMES_BY_ID['almanac-kami'].category).toBe('spatial');
+    expect(GAMES_BY_ID['almanac-plates'].category).toBe('spatial');
+
     expect(CATEGORIES.spatial.countsForBrainScore).toBe(true);
     expect(CATEGORIES.party.countsForBrainScore).toBe(false);
   });

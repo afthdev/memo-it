@@ -113,6 +113,8 @@ import { PartyBluffDiceGame } from './party/PartyBluffDiceGame';
 import { PartyColorSlapGame } from './party/PartyColorSlapGame';
 import { PartyConnectFourGame } from './party/PartyConnectFourGame';
 import { PartyDotsBoxesGame } from './party/PartyDotsBoxesGame';
+import { PartyGuessAnimalGame } from './party/PartyGuessAnimalGame';
+import { PartyGuessPersonGame } from './party/PartyGuessPersonGame';
 import { PartyHotPotatoGame } from './party/PartyHotPotatoGame';
 import { PartyImpostorGame } from './party/PartyImpostorGame';
 import { PartyMathClashGame } from './party/PartyMathClashGame';
@@ -392,5 +394,9 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
       return <PartySnakesGame {...props} />;
     case 'party-ultimate-ttt':
       return <PartyUltimateTttGame {...props} />;
+    case 'party-guess-person':
+      return <PartyGuessPersonGame {...props} />;
+    case 'party-guess-animal':
+      return <PartyGuessAnimalGame {...props} />;
   }
 }

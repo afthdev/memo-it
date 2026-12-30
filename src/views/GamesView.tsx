@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  BookOpen,
   Bot,
   Clock,
   FlipVertical2,
@@ -16,7 +15,6 @@ import {
 import { CategoryIcon } from '../components/CategoryIcon';
 import { GameArtwork } from '../components/GameArtwork';
 import {
-  ALMANAC_GAMES,
   BRAIN_CATEGORY_IDS,
   CATEGORIES,
   CATEGORY_IDS,
@@ -27,8 +25,6 @@ import {
   isBrainCategory,
 } from '../data/categories';
 import type { BrainCategoryId, CategoryId, GameId, GameMeta, OpponentMode } from '../types/brain';
-
-type LibraryFilter = CategoryId | 'all' | 'almanac';
 
 interface GamesViewProps {
   categoryScores: Record<BrainCategoryId, number>;
@@ -59,7 +55,7 @@ export function GamesView({
   onLaunchGame,
   onStartCup,
 }: GamesViewProps) {
-  const [selectedCategory, setSelectedCategory] = useState<LibraryFilter>('all');
+  const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>('all');
   const [query, setQuery] = useState('');
   const [cupLength, setCupLength] = useState<3 | 5>(3);
   const [cupOpponent, setCupOpponent] = useState<OpponentMode>('2p');
@@ -76,9 +72,7 @@ export function GamesView({
   const filteredGames = useMemo(() => {
     const q = trimmedQuery.toLowerCase();
     return GAMES.filter((game) => {
-      if (selectedCategory === 'almanac') {
-        if (game.collection !== 'almanac') return false;
-      } else if (selectedCategory !== 'all' && game.category !== selectedCategory) {
+      if (selectedCategory !== 'all' && game.category !== selectedCategory) {
         return false;
       }
       if (!q) return true;
@@ -88,7 +82,6 @@ export function GamesView({
         game.tagline.toLowerCase().includes(q) ||
         cat.name.toLowerCase().includes(q) ||
         cat.skillLabel.toLowerCase().includes(q) ||
-        (game.collection?.toLowerCase().includes(q) ?? false) ||
         (game.playersLabel?.toLowerCase().includes(q) ?? false) ||
         (game.supportsAi && 'ai bot solo'.includes(q)) ||
         (!cat.countsForBrainScore && 'multiplayer fun party local 2p cup'.includes(q))
@@ -102,7 +95,6 @@ export function GamesView({
   const renderGameCard = (game: GameMeta, idx: number) => {
     const cat = CATEGORIES[game.category];
     const isParty = !cat.countsForBrainScore;
-    const isAlmanac = game.collection === 'almanac';
     const best = personalBests[game.id] ?? 0;
     const inDaily = !isParty && todayWorkoutIds.includes(game.id);
 
@@ -118,11 +110,6 @@ export function GamesView({
       >
         <div className="game-card-stage">
           {inDaily && <span className="daily-tag">Today&apos;s Daily</span>}
-          {!inDaily && isAlmanac && (
-            <span className="almanac-card-tag">
-              <BookOpen size={11} aria-hidden="true" /> Almanac
-            </span>
-          )}
           {isParty && (
             <span className="party-fun-tag">
               <Sparkles size={11} aria-hidden="true" /> {game.supportsAi ? '2P / vs AI' : 'For Fun'}
@@ -229,27 +216,6 @@ export function GamesView({
           <span className="cat-tab-count mono-num">{GAMES.length}</span>
         </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={selectedCategory === 'almanac'}
-          className={`cat-tab ${selectedCategory === 'almanac' ? 'cat-tab-active' : ''}`}
-          style={
-            selectedCategory === 'almanac'
-              ? {
-                  borderColor: '#0369A1',
-                  backgroundColor: 'var(--cat-logic-stage)',
-                  color: 'var(--cat-logic-text)',
-                }
-              : undefined
-          }
-          onClick={() => setSelectedCategory('almanac')}
-        >
-          <BookOpen size={15} color="var(--cat-logic-text)" aria-hidden="true" />
-          <span>Almanac</span>
-          <span className="cat-tab-count mono-num">{ALMANAC_GAMES.length}</span>
-        </button>
-
         {CATEGORY_IDS.map((catId) => {
           const cat = CATEGORIES[catId];
           const active = selectedCategory === catId;
@@ -285,45 +251,8 @@ export function GamesView({
         })}
       </div>
 
-      {/* Active Category / Collection Domain Banner */}
-      {selectedCategory === 'almanac' && (
-        <div
-          className="category-focus-banner"
-          style={{
-            ['--cat-color' as string]: '#0369A1',
-            ['--cat-stage' as string]: 'var(--cat-logic-stage)',
-          }}
-        >
-          <div className="category-focus-left">
-            <span
-              className="category-focus-icon"
-              style={{
-                backgroundColor: 'var(--cat-logic-stage)',
-                color: 'var(--cat-logic-text)',
-              }}
-              aria-hidden="true"
-            >
-              <BookOpen size={18} />
-            </span>
-            <div>
-              <h2>The Almanac Collection</h2>
-              <p>
-                All {ALMANAC_GAMES.length} minimalist Zen logic &amp; spatial deduction puzzles —
-                Kings, Mambo, Tower, Shikaku, LITS, Mosaic, Pipes, Sets, Kami, Plates, Bridges,
-                Atoms, and Snap. Untimed, ad-free, and scored in your cognitive profile.
-              </p>
-            </div>
-          </div>
-          <div className="category-focus-score">
-            <span>Zen Deduction</span>
-            <strong className="mono-num" style={{ color: 'var(--cat-logic-text)' }}>
-              {ALMANAC_GAMES.length} <small>puzzles</small>
-            </strong>
-          </div>
-        </div>
-      )}
-
-      {selectedCategory !== 'all' && selectedCategory !== 'almanac' && (
+      {/* Active Category Domain Banner */}
+      {selectedCategory !== 'all' && (
         <div
           className="category-focus-banner"
           style={{

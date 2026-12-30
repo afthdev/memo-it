@@ -139,15 +139,15 @@ export type GameId =
   | 'party-sumo'
   | 'party-penalty-kicks'
   | 'party-snakes'
-  | 'party-ultimate-ttt';
+  | 'party-ultimate-ttt'
+  | 'party-guess-person'
+  | 'party-guess-animal';
 
 export type Difficulty = 'casual' | 'standard' | 'intense';
 
 export type ThemeMode = 'dark' | 'light';
 
 export type PartyPlayMode = 'split-screen' | 'shared-board' | 'pass-and-play';
-
-export type GameCollection = 'almanac' | 'two-player';
 
 export type OpponentMode = '2p' | 'ai';
 
@@ -174,10 +174,8 @@ export interface GameMeta {
   scoringHint: string;
   playersLabel?: string;
   playMode?: PartyPlayMode;
-  collection?: GameCollection;
   supportsAi?: boolean;
   cupEligible?: boolean;
-  zenFriendly?: boolean;
 }
 
 export interface PartyStandingItem {

@@ -20,7 +20,9 @@ export type PartyGameId =
   | 'party-sumo'
   | 'party-penalty-kicks'
   | 'party-snakes'
-  | 'party-ultimate-ttt';
+  | 'party-ultimate-ttt'
+  | 'party-guess-person'
+  | 'party-guess-animal';
 
 export function renderPartyArtwork(gameId: PartyGameId, className = ''): ReactElement {
   const cls = `game-art-svg ${className}`;
@@ -272,6 +274,47 @@ export function renderPartyArtwork(gameId: PartyGameId, className = ''): ReactEl
             <text x="34" y="39" textAnchor="middle" fill="#DB2777" fontSize="14" fontWeight="900" className="art-pulse-core">O</text>
             <text x="56" y="61" textAnchor="middle" fill="#3F51B5" fontSize="14" fontWeight="900">X</text>
           </g>
+        </svg>
+      );
+
+    case 'party-guess-person':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          {/* Two flipped/active portrait cards */}
+          <rect x="24" y="16" width="38" height="58" rx="8" fill="var(--bg-card)" stroke="#3F51B5" strokeWidth="2" />
+          <circle cx="43" cy="36" r="10" fill="#F2C6A0" />
+          <path d="M31 66 C31 54 55 54 55 66 Z" fill="#3F51B5" />
+          <rect x="35" y="33" width="6.5" height="5" rx="1.5" fill="none" stroke="#0F172A" strokeWidth="1.5" />
+          <rect x="44.5" y="33" width="6.5" height="5" rx="1.5" fill="none" stroke="#0F172A" strokeWidth="1.5" />
+
+          <g className="art-float-slow">
+            <rect x="98" y="16" width="38" height="58" rx="8" fill="#DB2777" />
+            <text x="117" y="53" textAnchor="middle" fill="#FFFFFF" fontSize="26" fontWeight="900">?</text>
+          </g>
+
+          <circle cx="80" cy="46" r="11" fill="var(--bg-card)" stroke="#D97706" strokeWidth="2" className="art-pulse-core" />
+          <text x="80" y="50" textAnchor="middle" fill="#D97706" fontSize="9.5" fontWeight="900">Y/N</text>
+        </svg>
+      );
+
+    case 'party-guess-animal':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          <rect x="24" y="16" width="38" height="58" rx="8" fill="var(--bg-card)" stroke="#15803D" strokeWidth="2" />
+          <polygon points="31,24 38,32 30,36" fill="#EA580C" />
+          <polygon points="55,24 48,32 56,36" fill="#EA580C" />
+          <circle cx="43" cy="45" r="13" fill="#F97316" />
+          <circle cx="38.5" cy="43" r="2" fill="#181715" />
+          <circle cx="47.5" cy="43" r="2" fill="#181715" />
+          <circle cx="43" cy="49" r="2.2" fill="#181715" />
+
+          <g className="art-float-slow">
+            <rect x="98" y="16" width="38" height="58" rx="8" fill="#0369A1" />
+            <text x="117" y="53" textAnchor="middle" fill="#FFFFFF" fontSize="26" fontWeight="900">?</text>
+          </g>
+
+          <circle cx="80" cy="46" r="11" fill="var(--bg-card)" stroke="#DB2777" strokeWidth="2" className="art-pulse-core" />
+          <text x="80" y="50" textAnchor="middle" fill="#DB2777" fontSize="9.5" fontWeight="900">Y/N</text>
         </svg>
       );
   }

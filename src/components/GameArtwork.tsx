@@ -1050,6 +1050,8 @@ export function GameArtwork({ gameId, className = '' }: GameArtworkProps) {
     case 'party-penalty-kicks':
     case 'party-snakes':
     case 'party-ultimate-ttt':
+    case 'party-guess-person':
+    case 'party-guess-animal':
       return renderPartyArtwork(gameId as PartyGameId, className);
 
     // Almanac Zen Puzzles (13)

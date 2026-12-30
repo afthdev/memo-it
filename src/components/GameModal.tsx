@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  BookOpen,
   Bot,
   CheckCircle2,
   Flame,
@@ -82,7 +81,6 @@ export function GameModal({
   const game = GAMES_BY_ID[gameId];
   const category = CATEGORIES[game.category];
   const isParty = !category.countsForBrainScore;
-  const isAlmanac = game.collection === 'almanac';
   const catTextColor = `var(--cat-${game.category}-text)`;
 
   const [stage, setStage] = useState<ModalStage>('intro');
@@ -228,11 +226,6 @@ export function GameModal({
                 {category.name}
               </span>
               {isDaily && !isParty && <span className="daily-tag">Daily</span>}
-              {isAlmanac && (
-                <span className="almanac-badge">
-                  <BookOpen size={12} aria-hidden="true" /> Almanac · Zen
-                </span>
-              )}
               {isParty && (
                 <span className="party-unscored-pill">
                   <Sparkles size={12} aria-hidden="true" /> Just for Fun

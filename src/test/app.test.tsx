@@ -14,48 +14,54 @@ describe('Memo-It PWA App UI', () => {
     expect(screen.getByText(/Daily Score by Category/i)).toBeInTheDocument();
   });
 
-  it('shows all 120 games in All Games tab and filters by Almanac, Spatial & Visual, and Party genres', () => {
+  it('shows all 122 games distributed across only the 8 existing genres (no Almanac genre tab)', () => {
     render(<App />);
     const gamesTab = screen.getAllByRole('button', { name: /All Games|Games/i })[0];
     fireEvent.click(gamesTab);
 
     expect(screen.getByText('Brain Games Library')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Almanac/i })).not.toBeInTheDocument();
     expect(screen.getByText('Pattern Matrix')).toBeInTheDocument();
     expect(screen.getByText('Cube Net Fold')).toBeInTheDocument();
     expect(screen.getByText('Reflex Duel')).toBeInTheDocument();
     expect(screen.getByText('Air Hockey')).toBeInTheDocument();
 
-    // Filter to The Almanac Collection (all 13 Almanac puzzles)
-    const almanacTab = screen.getByRole('tab', { name: /Almanac/i });
-    fireEvent.click(almanacTab);
-    expect(screen.getByText('The Almanac Collection')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Play Now/i })).toHaveLength(13);
+    // Filter to Math (15 games — includes Mosaic, Bridges, Atoms)
+    fireEvent.click(screen.getByRole('tab', { name: /Math/i }));
+    expect(screen.getAllByRole('button', { name: /Play Now/i })).toHaveLength(15);
+    expect(screen.getByText('Mosaic')).toBeInTheDocument();
+    expect(screen.getByText('Bridges')).toBeInTheDocument();
+    expect(screen.getByText('Atoms')).toBeInTheDocument();
+
+    // Filter to Focus (14 games — includes Snap, Sets)
+    fireEvent.click(screen.getByRole('tab', { name: /Focus/i }));
+    expect(screen.getAllByRole('button', { name: /Play Now/i })).toHaveLength(14);
+    expect(screen.getByText('Snap')).toBeInTheDocument();
+    expect(screen.getByText('Sets')).toBeInTheDocument();
+
+    // Filter to Logic (17 games — includes Kings, Mambo, Tower, LITS)
+    fireEvent.click(screen.getByRole('tab', { name: /Logic/i }));
+    expect(screen.getAllByRole('button', { name: /Play Now/i })).toHaveLength(17);
     expect(screen.getByText('Kings')).toBeInTheDocument();
     expect(screen.getByText('Mambo')).toBeInTheDocument();
     expect(screen.getByText('Tower')).toBeInTheDocument();
-    expect(screen.getByText('Shikaku')).toBeInTheDocument();
     expect(screen.getByText('LITS')).toBeInTheDocument();
-    expect(screen.getByText('Mosaic')).toBeInTheDocument();
-    expect(screen.getByText('Pipes')).toBeInTheDocument();
-    expect(screen.getByText('Kami')).toBeInTheDocument();
-    expect(screen.getByText('Plates')).toBeInTheDocument();
-    expect(screen.getByText('Bridges')).toBeInTheDocument();
-    expect(screen.getByText('Atoms')).toBeInTheDocument();
-    expect(screen.getByText('Snap')).toBeInTheDocument();
 
-    // Filter to Spatial & Visual (17 games)
+    // Filter to Spatial & Visual (17 games — includes Shikaku, Pipes, Kami, Plates)
     const spatialTab = screen.getByRole('tab', { name: /Spatial & Visual/i });
     fireEvent.click(spatialTab);
     expect(screen.getAllByRole('button', { name: /Play Now/i })).toHaveLength(17);
     expect(screen.getByText('Cube Net Fold')).toBeInTheDocument();
     expect(screen.getByText('Shikaku')).toBeInTheDocument();
-    expect(screen.getByText('Hue Bridge')).toBeInTheDocument();
+    expect(screen.getByText('Pipes')).toBeInTheDocument();
+    expect(screen.getByText('Kami')).toBeInTheDocument();
+    expect(screen.getByText('Plates')).toBeInTheDocument();
     expect(screen.queryByText('Word Scramble')).not.toBeInTheDocument();
 
-    // Filter to Party (20 local multiplayer unscored games + 2-Player Cup launcher)
+    // Filter to Party (22 local multiplayer unscored games + 2-Player Cup launcher)
     const partyTab = screen.getByRole('tab', { name: /Party/i });
     fireEvent.click(partyTab);
-    expect(screen.getAllByRole('button', { name: /Play Now/i })).toHaveLength(20);
+    expect(screen.getAllByRole('button', { name: /Play Now/i })).toHaveLength(22);
     expect(screen.getByText('Not in Brain Score')).toBeInTheDocument();
     expect(screen.getByText('2-Player Cup Tournament')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Air Hockey' })).toBeInTheDocument();
@@ -65,6 +71,42 @@ describe('Memo-It PWA App UI', () => {
     expect(screen.getByRole('heading', { name: 'Penalty Kicks' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Snakes Arena' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Ultimate Tic-Tac-Toe' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Guess the Person' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Guess the Animal' })).toBeInTheDocument();
+  });
+
+  it('plays Guess the Person trait elimination with 2P privacy shield and Guess the Animal in 1P vs AI mode', () => {
+    render(<App />);
+    const gamesTab = screen.getAllByRole('button', { name: /All Games|Games/i })[0];
+    fireEvent.click(gamesTab);
+    fireEvent.click(screen.getByRole('tab', { name: /Party/i }));
+
+    // Launch Guess the Person (2P Pass-and-Play default)
+    const personCard = screen.getByRole('heading', { name: 'Guess the Person' }).closest('article')!;
+    fireEvent.click(within(personCard).getByRole('button', { name: /Play Now/i }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Start /i }));
+
+    // Ask "Glasses?" — halves the 16-card board to 8 left and triggers P2 privacy curtain
+    fireEvent.click(within(dialog).getByRole('button', { name: /Glasses\?/i }));
+    expect(within(dialog).getByText(/Pass device to Player 2/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/P1 8 left · P2 16 left/i)).toBeInTheDocument();
+
+    // Close Guess the Person
+    fireEvent.click(within(dialog).getByRole('button', { name: /Close game/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /Quit Game/i }));
+
+    // Launch Guess the Animal in 1P vs AI mode
+    const animalCard = screen.getByRole('heading', { name: 'Guess the Animal' }).closest('article')!;
+    fireEvent.click(within(animalCard).getByRole('button', { name: /Play Now/i }));
+    const animalDialog = screen.getByRole('dialog');
+    fireEvent.click(within(animalDialog).getByRole('button', { name: /1P vs AI/i }));
+    fireEvent.click(within(animalDialog).getByRole('button', { name: /^Start /i }));
+    expect(within(animalDialog).getByText(/P1 16 left · AI 16 left/i)).toBeInTheDocument();
+    expect(within(animalDialog).getByRole('button', { name: /Has Wings\?/i })).toBeInTheDocument();
+
+    fireEvent.click(within(animalDialog).getByRole('button', { name: /Close game/i }));
+    fireEvent.click(within(animalDialog).getByRole('button', { name: /Quit Game/i }));
   });
 
   it('launches a 2-Player Cup tournament in 1P vs AI mode without affecting Brain Score', () => {
@@ -128,13 +170,13 @@ describe('Memo-It PWA App UI', () => {
     expect(screen.getByRole('button', { name: /Total Brain Score: 0/i })).toBeInTheDocument();
   });
 
-  it('renders every single one of the 120 visual vector games without runtime errors', () => {
+  it('renders every single one of the 122 visual vector games without runtime errors', () => {
     render(<App />);
     const gamesTab = screen.getAllByRole('button', { name: /All Games|Games/i })[0];
     fireEvent.click(gamesTab);
 
     const playButtons = screen.getAllByRole('button', { name: /Play Now/i });
-    expect(playButtons).toHaveLength(120);
+    expect(playButtons).toHaveLength(122);
 
     for (let i = 0; i < playButtons.length; i += 1) {
       const currentButtons = screen.getAllByRole('button', { name: /Play Now/i });
