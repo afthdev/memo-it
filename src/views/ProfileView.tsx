@@ -20,12 +20,12 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import { BrainRadarChart } from '../components/charts/BrainRadarChart';
 import { DailyCategoryGraph } from '../components/charts/DailyCategoryGraph';
 import { TotalBrainScoreGraph } from '../components/charts/TotalBrainScoreGraph';
-import { CATEGORIES, CATEGORY_IDS, GAMES_BY_ID } from '../data/categories';
+import { BRAIN_CATEGORY_IDS, CATEGORIES, GAMES_BY_ID } from '../data/categories';
 import { ALLOWED_AVATARS, sanitizeDisplayName } from '../lib/storage';
 import type {
+  BrainCategoryId,
   BrainStoreData,
   BrainTier,
-  CategoryId,
   DailyGraphPoint,
   GameSession,
   TotalTrendPoint,
@@ -34,7 +34,7 @@ import type {
 interface ProfileViewProps {
   store: BrainStoreData;
   summary: {
-    categoryScores: Record<CategoryId, number>;
+    categoryScores: Record<BrainCategoryId, number>;
     totalBrainScore: number;
     tier: BrainTier;
     currentStreak: number;
@@ -43,8 +43,8 @@ interface ProfileViewProps {
     totalSessions: number;
     totalMinutes: number;
     avgAccuracy: number;
-    strongestCategory: (typeof CATEGORIES)[CategoryId] | null;
-    weakestCategory: (typeof CATEGORIES)[CategoryId] | null;
+    strongestCategory: (typeof CATEGORIES)[BrainCategoryId] | null;
+    weakestCategory: (typeof CATEGORIES)[BrainCategoryId] | null;
   };
   totalTrendPoints: TotalTrendPoint[];
   dailyGraphPoints: DailyGraphPoint[];
@@ -283,13 +283,15 @@ export function ProfileView({
         </div>
       </section>
 
-      {/* Cognitive Radar + 6 Category Mastery Breakdown */}
+      {/* Cognitive Radar + 7 Category Mastery Breakdown */}
       <section className="profile-radar-grid">
         <div className="chart-card">
           <div className="chart-header">
             <div>
               <h3 className="chart-title">Cognitive Skill Radar</h3>
-              <p className="chart-subtitle">Balance across all 6 brain domains</p>
+              <p className="chart-subtitle">
+                Balance across all {BRAIN_CATEGORY_IDS.length} brain domains
+              </p>
             </div>
           </div>
           <BrainRadarChart
@@ -329,7 +331,7 @@ export function ProfileView({
             </div>
           </div>
           <div className="mastery-list">
-            {CATEGORY_IDS.map((catId) => {
+            {BRAIN_CATEGORY_IDS.map((catId) => {
               const cat = CATEGORIES[catId];
               const score = summary.categoryScores[catId];
               const plays = store.sessions.filter((s) => s.category === catId).length;

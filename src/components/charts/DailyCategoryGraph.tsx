@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { CATEGORIES, CATEGORY_IDS } from '../../data/categories';
-import type { CategoryId, DailyGraphPoint } from '../../types/brain';
+import { BRAIN_CATEGORY_IDS, CATEGORIES } from '../../data/categories';
+import type { BrainCategoryId, DailyGraphPoint } from '../../types/brain';
 
 interface DailyCategoryGraphProps {
   points: DailyGraphPoint[];
@@ -16,7 +16,7 @@ export function DailyCategoryGraph({
   onRangeChange,
 }: DailyCategoryGraphProps) {
   const [mode, setMode] = useState<ChartMode>('bars');
-  const [activeCategory, setActiveCategory] = useState<CategoryId | 'all'>('all');
+  const [activeCategory, setActiveCategory] = useState<BrainCategoryId | 'all'>('all');
 
   const defaultSelectedIdx = useMemo(() => {
     for (let i = points.length - 1; i >= 0; i -= 1) {
@@ -52,8 +52,8 @@ export function DailyCategoryGraph({
   const barGroupW = Math.min(34, slotW * 0.72);
   const hasAnyData = points.some((p) => p.dailyScore > 0);
 
-  const visibleCategories: CategoryId[] =
-    activeCategory === 'all' ? CATEGORY_IDS : [activeCategory];
+  const visibleCategories: BrainCategoryId[] =
+    activeCategory === 'all' ? BRAIN_CATEGORY_IDS : [activeCategory];
 
   const dailyLinePath = useMemo(() => {
     const segs: string[] = [];
@@ -130,7 +130,7 @@ export function DailyCategoryGraph({
         >
           All Categories
         </button>
-        {CATEGORY_IDS.map((cat) => {
+        {BRAIN_CATEGORY_IDS.map((cat) => {
           const meta = CATEGORIES[cat];
           const active = activeCategory === cat;
           return (
@@ -225,7 +225,7 @@ export function DailyCategoryGraph({
                 );
               }
 
-              const activeCats = CATEGORY_IDS.filter((c) => (point.byCategory[c] ?? 0) > 0);
+              const activeCats = BRAIN_CATEGORY_IDS.filter((c) => (point.byCategory[c] ?? 0) > 0);
               const totalCatSum = activeCats.reduce(
                 (sum, c) => sum + (point.byCategory[c] ?? 0),
                 0,

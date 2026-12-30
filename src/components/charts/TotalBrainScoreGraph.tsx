@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CATEGORIES, CATEGORY_IDS } from '../../data/categories';
+import { BRAIN_CATEGORY_IDS, CATEGORIES } from '../../data/categories';
 import type { TotalTrendPoint } from '../../types/brain';
 
 interface TotalBrainScoreGraphProps {
@@ -139,7 +139,7 @@ export function TotalBrainScoreGraph({
               <path d={areaPath} fill="url(#totalBrainArea)" />
 
               {showCategories &&
-                CATEGORY_IDS.map((cat) => {
+                BRAIN_CATEGORY_IDS.map((cat) => {
                   const d = points
                     .map(
                       (p, idx) =>
@@ -254,7 +254,7 @@ export function TotalBrainScoreGraph({
             </strong>
           </div>
           <div className="trend-snapshot-cats">
-            {CATEGORY_IDS.map((cat) => (
+            {BRAIN_CATEGORY_IDS.map((cat) => (
               <span key={cat} className="trend-cat-pill mono-num">
                 <span
                   className="legend-dot"

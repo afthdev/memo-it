@@ -1,4 +1,10 @@
 import type { GameId } from '../types/brain';
+import {
+  renderExtraCognitiveArtwork,
+  type ExtraCognitiveGameId,
+} from './artwork/ExtraCognitiveArtwork';
+import { renderPartyArtwork, type PartyGameId } from './artwork/PartyArtwork';
+import { renderSpatialArtwork, type SpatialGameId } from './artwork/SpatialArtwork';
 
 interface GameArtworkProps {
   gameId: GameId;
@@ -6,7 +12,7 @@ interface GameArtworkProps {
 }
 
 /**
- * 42 bespoke editorial geometric SVG illustrations (Brilliant.org / NYT Games spirit).
+ * 100 bespoke editorial geometric SVG illustrations (Brilliant.org / NYT Games spirit).
  * Each mini-game has its own unmistakable visual emblem with gentle GPU-accelerated hover/idle motion.
  */
 export function GameArtwork({ gameId, className = '' }: GameArtworkProps) {
@@ -1005,5 +1011,72 @@ export function GameArtwork({ gameId, className = '' }: GameArtworkProps) {
           <line x1="34" y1="62" x2="96" y2="62" stroke="var(--border-strong)" strokeWidth="3.5" strokeLinecap="round" />
         </svg>
       );
+
+    // Spatial & Visual (13)
+    case 'cube-fold':
+    case 'symmetry-mirror':
+    case 'tangram-fit':
+    case 'isometric-blocks':
+    case 'paper-punch':
+    case 'angle-gauge':
+    case 'maze-navigator':
+    case 'shadow-cast':
+    case 'shape-slice':
+    case 'color-gradient':
+    case 'embedded-shape':
+    case 'path-compass':
+    case 'area-judge':
+      return renderSpatialArtwork(gameId as SpatialGameId, className);
+
+    // Party Local Multiplayer (13)
+    case 'party-reaction-duel':
+    case 'party-tug-of-war':
+    case 'party-hot-potato':
+    case 'party-impostor':
+    case 'party-wavelength':
+    case 'party-dots-boxes':
+    case 'party-connect-four':
+    case 'party-memory-duel':
+    case 'party-math-clash':
+    case 'party-taboo-clue':
+    case 'party-color-slap':
+    case 'party-nim-stones':
+    case 'party-bluff-dice':
+      return renderPartyArtwork(gameId as PartyGameId, className);
+
+    // Expanded Cognitive Domains (32)
+    case 'word-recall':
+    case 'color-grid-memory':
+    case 'story-order':
+    case 'missing-tile':
+    case 'dual-position':
+    case 'face-name-match':
+    case 'prime-hunter':
+    case 'equation-builder':
+    case 'roman-numerals':
+    case 'ratio-scale':
+    case 'clock-math':
+    case 'change-blink':
+    case 'count-glimpse':
+    case 'number-cancel':
+    case 'split-watch':
+    case 'trail-switch':
+    case 'lights-flip':
+    case 'scale-deduce':
+    case 'knights-knaves':
+    case 'mini-sudoku':
+    case 'order-clues':
+    case 'set-finder':
+    case 'parity-dash':
+    case 'stop-zone':
+    case 'quick-category':
+    case 'key-sprint':
+    case 'size-clash':
+    case 'prefix-forge':
+    case 'rhyme-rush':
+    case 'idiom-decode':
+    case 'letter-drop':
+    case 'word-ladder':
+      return renderExtraCognitiveArtwork(gameId as ExtraCognitiveGameId, className);
   }
 }

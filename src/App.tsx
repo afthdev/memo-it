@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { BrandMark } from './components/BrandMark';
 import { GameModal } from './components/GameModal';
-import { GAMES_BY_ID } from './data/categories';
+import { CATEGORIES, GAMES_BY_ID, isBrainCategory } from './data/categories';
 import {
   buildDailyGraphSeries,
   buildTotalScoreTrend,
@@ -153,6 +153,10 @@ export function App() {
       result: GameResultPayload,
     ) => {
       const meta = GAMES_BY_ID[gameId];
+      // Party games are local fun only and never count toward Brain Score or daily workouts.
+      if (!CATEGORIES[meta.category].countsForBrainScore) {
+        return;
+      }
       setStore((prev) => {
         const { nextStore } = recordCompletedSession(prev, {
           ...result,
@@ -413,7 +417,10 @@ export function App() {
           gameId={activeGame.gameId}
           isDaily={activeGame.isDaily}
           personalBest={personalBests[activeGame.gameId] ?? 0}
-          categoryScoreBefore={summary.categoryScores[GAMES_BY_ID[activeGame.gameId].category]}
+          categoryScoreBefore={(() => {
+            const cat = GAMES_BY_ID[activeGame.gameId].category;
+            return isBrainCategory(cat) ? summary.categoryScores[cat] : 0;
+          })()}
           soundEnabled={store.profile.soundEnabled}
           nextDailyGameId={nextDailyGameId}
           onToggleSound={() =>

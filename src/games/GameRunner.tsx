@@ -43,13 +43,77 @@ import { VisualSearchGame } from './VisualSearchGame';
 import { WordAnalogyGame } from './WordAnalogyGame';
 import { WordScrambleGame } from './WordScrambleGame';
 
+// Extra Cognitive Games (32)
+import { ChangeBlinkGame } from './extra/ChangeBlinkGame';
+import { ClockMathGame } from './extra/ClockMathGame';
+import { ColorGridMemoryGame } from './extra/ColorGridMemoryGame';
+import { CountGlimpseGame } from './extra/CountGlimpseGame';
+import { DualPositionGame } from './extra/DualPositionGame';
+import { EquationBuilderGame } from './extra/EquationBuilderGame';
+import { FaceNameMatchGame } from './extra/FaceNameMatchGame';
+import { IdiomDecodeGame } from './extra/IdiomDecodeGame';
+import { KeySprintGame } from './extra/KeySprintGame';
+import { KnightsKnavesGame } from './extra/KnightsKnavesGame';
+import { LetterDropGame } from './extra/LetterDropGame';
+import { LightsFlipGame } from './extra/LightsFlipGame';
+import { MiniSudokuGame } from './extra/MiniSudokuGame';
+import { MissingTileGame } from './extra/MissingTileGame';
+import { NumberCancelGame } from './extra/NumberCancelGame';
+import { OrderCluesGame } from './extra/OrderCluesGame';
+import { ParityDashGame } from './extra/ParityDashGame';
+import { PrefixForgeGame } from './extra/PrefixForgeGame';
+import { PrimeHunterGame } from './extra/PrimeHunterGame';
+import { QuickCategoryGame } from './extra/QuickCategoryGame';
+import { RatioScaleGame } from './extra/RatioScaleGame';
+import { RhymeRushGame } from './extra/RhymeRushGame';
+import { RomanNumeralsGame } from './extra/RomanNumeralsGame';
+import { ScaleDeduceGame } from './extra/ScaleDeduceGame';
+import { SetFinderGame } from './extra/SetFinderGame';
+import { SizeClashGame } from './extra/SizeClashGame';
+import { SplitWatchGame } from './extra/SplitWatchGame';
+import { StopZoneGame } from './extra/StopZoneGame';
+import { StoryOrderGame } from './extra/StoryOrderGame';
+import { TrailSwitchGame } from './extra/TrailSwitchGame';
+import { WordLadderGame } from './extra/WordLadderGame';
+import { WordRecallGame } from './extra/WordRecallGame';
+
+// Spatial & Visual Games (13)
+import { AngleGaugeGame } from './spatial/AngleGaugeGame';
+import { AreaJudgeGame } from './spatial/AreaJudgeGame';
+import { ColorGradientGame } from './spatial/ColorGradientGame';
+import { CubeFoldGame } from './spatial/CubeFoldGame';
+import { EmbeddedShapeGame } from './spatial/EmbeddedShapeGame';
+import { IsometricBlocksGame } from './spatial/IsometricBlocksGame';
+import { MazeNavigatorGame } from './spatial/MazeNavigatorGame';
+import { PaperPunchGame } from './spatial/PaperPunchGame';
+import { PathCompassGame } from './spatial/PathCompassGame';
+import { ShadowCastGame } from './spatial/ShadowCastGame';
+import { ShapeSliceGame } from './spatial/ShapeSliceGame';
+import { SymmetryMirrorGame } from './spatial/SymmetryMirrorGame';
+import { TangramFitGame } from './spatial/TangramFitGame';
+
+// Party Local Multiplayer Games (13 — Unscored, For Fun Only)
+import { PartyBluffDiceGame } from './party/PartyBluffDiceGame';
+import { PartyColorSlapGame } from './party/PartyColorSlapGame';
+import { PartyConnectFourGame } from './party/PartyConnectFourGame';
+import { PartyDotsBoxesGame } from './party/PartyDotsBoxesGame';
+import { PartyHotPotatoGame } from './party/PartyHotPotatoGame';
+import { PartyImpostorGame } from './party/PartyImpostorGame';
+import { PartyMathClashGame } from './party/PartyMathClashGame';
+import { PartyMemoryDuelGame } from './party/PartyMemoryDuelGame';
+import { PartyNimStonesGame } from './party/PartyNimStonesGame';
+import { PartyReactionDuelGame } from './party/PartyReactionDuelGame';
+import { PartyTabooClueGame } from './party/PartyTabooClueGame';
+import { PartyTugOfWarGame } from './party/PartyTugOfWarGame';
+import { PartyWavelengthGame } from './party/PartyWavelengthGame';
+
 interface GameRunnerProps extends ActiveGameProps {
   gameId: GameId;
 }
 
 export function GameRunner({ gameId, ...props }: GameRunnerProps) {
   switch (gameId) {
-    // Memory
+    // Memory (13)
     case 'pattern-matrix':
       return <PatternMatrixGame {...props} />;
     case 'sequence-echo':
@@ -64,7 +128,20 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
       return <PathRecallGame {...props} />;
     case 'icon-vault':
       return <IconVaultGame {...props} />;
-    // Math
+    case 'word-recall':
+      return <WordRecallGame {...props} />;
+    case 'color-grid-memory':
+      return <ColorGridMemoryGame {...props} />;
+    case 'story-order':
+      return <StoryOrderGame {...props} />;
+    case 'missing-tile':
+      return <MissingTileGame {...props} />;
+    case 'dual-position':
+      return <DualPositionGame {...props} />;
+    case 'face-name-match':
+      return <FaceNameMatchGame {...props} />;
+
+    // Math (12)
     case 'speed-arithmetic':
       return <SpeedArithmeticGame {...props} />;
     case 'number-balance':
@@ -79,7 +156,18 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
       return <PercentPulseGame {...props} />;
     case 'estimate-rush':
       return <EstimateRushGame {...props} />;
-    // Focus
+    case 'prime-hunter':
+      return <PrimeHunterGame {...props} />;
+    case 'equation-builder':
+      return <EquationBuilderGame {...props} />;
+    case 'roman-numerals':
+      return <RomanNumeralsGame {...props} />;
+    case 'ratio-scale':
+      return <RatioScaleGame {...props} />;
+    case 'clock-math':
+      return <ClockMathGame {...props} />;
+
+    // Focus (12)
     case 'stroop-clash':
       return <StroopClashGame {...props} />;
     case 'odd-signal':
@@ -94,7 +182,18 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
       return <OrbitTrackGame {...props} />;
     case 'schulte-grid':
       return <SchulteGridGame {...props} />;
-    // Logic
+    case 'change-blink':
+      return <ChangeBlinkGame {...props} />;
+    case 'count-glimpse':
+      return <CountGlimpseGame {...props} />;
+    case 'number-cancel':
+      return <NumberCancelGame {...props} />;
+    case 'split-watch':
+      return <SplitWatchGame {...props} />;
+    case 'trail-switch':
+      return <TrailSwitchGame {...props} />;
+
+    // Logic (13)
     case 'pattern-sequence':
       return <PatternSequenceGame {...props} />;
     case 'rule-switch':
@@ -109,7 +208,20 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
       return <TowerStackGame {...props} />;
     case 'circuit-gates':
       return <CircuitGatesGame {...props} />;
-    // Speed
+    case 'lights-flip':
+      return <LightsFlipGame {...props} />;
+    case 'scale-deduce':
+      return <ScaleDeduceGame {...props} />;
+    case 'knights-knaves':
+      return <KnightsKnavesGame {...props} />;
+    case 'mini-sudoku':
+      return <MiniSudokuGame {...props} />;
+    case 'order-clues':
+      return <OrderCluesGame {...props} />;
+    case 'set-finder':
+      return <SetFinderGame {...props} />;
+
+    // Speed (12)
     case 'flash-reflex':
       return <FlashReflexGame {...props} />;
     case 'symbol-sprint':
@@ -124,7 +236,18 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
       return <DirectionDashGame {...props} />;
     case 'sort-rush':
       return <SortRushGame {...props} />;
-    // Language
+    case 'parity-dash':
+      return <ParityDashGame {...props} />;
+    case 'stop-zone':
+      return <StopZoneGame {...props} />;
+    case 'quick-category':
+      return <QuickCategoryGame {...props} />;
+    case 'key-sprint':
+      return <KeySprintGame {...props} />;
+    case 'size-clash':
+      return <SizeClashGame {...props} />;
+
+    // Language (12)
     case 'word-scramble':
       return <WordScrambleGame {...props} />;
     case 'synonym-clash':
@@ -139,5 +262,71 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
       return <LetterLinkGame {...props} />;
     case 'context-fill':
       return <ContextFillGame {...props} />;
+    case 'prefix-forge':
+      return <PrefixForgeGame {...props} />;
+    case 'rhyme-rush':
+      return <RhymeRushGame {...props} />;
+    case 'idiom-decode':
+      return <IdiomDecodeGame {...props} />;
+    case 'letter-drop':
+      return <LetterDropGame {...props} />;
+    case 'word-ladder':
+      return <WordLadderGame {...props} />;
+
+    // Spatial & Visual (13)
+    case 'cube-fold':
+      return <CubeFoldGame {...props} />;
+    case 'symmetry-mirror':
+      return <SymmetryMirrorGame {...props} />;
+    case 'tangram-fit':
+      return <TangramFitGame {...props} />;
+    case 'isometric-blocks':
+      return <IsometricBlocksGame {...props} />;
+    case 'paper-punch':
+      return <PaperPunchGame {...props} />;
+    case 'angle-gauge':
+      return <AngleGaugeGame {...props} />;
+    case 'maze-navigator':
+      return <MazeNavigatorGame {...props} />;
+    case 'shadow-cast':
+      return <ShadowCastGame {...props} />;
+    case 'shape-slice':
+      return <ShapeSliceGame {...props} />;
+    case 'color-gradient':
+      return <ColorGradientGame {...props} />;
+    case 'embedded-shape':
+      return <EmbeddedShapeGame {...props} />;
+    case 'path-compass':
+      return <PathCompassGame {...props} />;
+    case 'area-judge':
+      return <AreaJudgeGame {...props} />;
+
+    // Party — Local Multiplayer, Unscored (13)
+    case 'party-reaction-duel':
+      return <PartyReactionDuelGame {...props} />;
+    case 'party-tug-of-war':
+      return <PartyTugOfWarGame {...props} />;
+    case 'party-hot-potato':
+      return <PartyHotPotatoGame {...props} />;
+    case 'party-impostor':
+      return <PartyImpostorGame {...props} />;
+    case 'party-wavelength':
+      return <PartyWavelengthGame {...props} />;
+    case 'party-dots-boxes':
+      return <PartyDotsBoxesGame {...props} />;
+    case 'party-connect-four':
+      return <PartyConnectFourGame {...props} />;
+    case 'party-memory-duel':
+      return <PartyMemoryDuelGame {...props} />;
+    case 'party-math-clash':
+      return <PartyMathClashGame {...props} />;
+    case 'party-taboo-clue':
+      return <PartyTabooClueGame {...props} />;
+    case 'party-color-slap':
+      return <PartyColorSlapGame {...props} />;
+    case 'party-nim-stones':
+      return <PartyNimStonesGame {...props} />;
+    case 'party-bluff-dice':
+      return <PartyBluffDiceGame {...props} />;
   }
 }

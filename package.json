@@ -2,7 +2,7 @@
   "name": "memo-it",
   "private": true,
   "version": "1.0.0",
-  "description": "Memo-It — Daily Brain Training PWA across Memory, Math, Focus, Logic, Speed, and Language",
+  "description": "Memo-It — 100-Game Daily Brain Training & Local Party PWA across 8 genres",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

@@ -17,7 +17,7 @@ export function DailyConstellation({ todayRecord }: DailyConstellationProps) {
   const cx = size / 2;
   const cy = size / 2;
   const r = 56;
-  const gapDeg = 10;
+  const gapDeg = 8;
   const segDeg = 360 / Math.max(1, total) - gapDeg;
 
   const polarToCartesian = (angleDeg: number, radius: number) => {

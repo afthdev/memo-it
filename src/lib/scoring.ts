@@ -1,8 +1,14 @@
-import { CATEGORIES, CATEGORY_IDS, GAMES_BY_CATEGORY, GAMES_BY_ID } from '../data/categories';
+import {
+  BRAIN_CATEGORY_IDS,
+  CATEGORIES,
+  GAMES_BY_CATEGORY,
+  GAMES_BY_ID,
+  isBrainCategory,
+} from '../data/categories';
 import type {
+  BrainCategoryId,
   BrainStoreData,
   BrainTier,
-  CategoryId,
   DailyGraphPoint,
   DailyRecord,
   GameId,
@@ -30,7 +36,7 @@ export const BRAIN_TIERS: BrainTier[] = [
     minScore: 450,
     nextScore: 650,
     color: '#34D399',
-    description: 'Strong multi-domain recall, math, and attention.',
+    description: 'Strong multi-domain recall, math, focus, and spatial insight.',
   },
   {
     name: 'Cognitive Savant',
@@ -44,14 +50,14 @@ export const BRAIN_TIERS: BrainTier[] = [
     minScore: 800,
     nextScore: 920,
     color: '#FBBF24',
-    description: 'Elite fluency across all six brain categories.',
+    description: 'Elite fluency across all seven cognitive categories.',
   },
   {
     name: 'Grandmaster Mind',
     minScore: 920,
     nextScore: null,
     color: '#F43F5E',
-    description: 'Peak mastery in speed, memory, logic, and language.',
+    description: 'Peak mastery across memory, math, focus, logic, speed, language, and spatial vision.',
   },
 ];
 
@@ -109,14 +115,14 @@ export function createSeededRng(seedStr: string): () => number {
 }
 
 /**
- * Generates a deterministic 6-game Daily Brain Training workout (1 game per category)
- * for any given calendar dateKey.
+ * Generates a deterministic 7-game Daily Brain Training workout (1 game per scored brain category).
+ * Party games are strictly excluded because they are unscored and for local fun only.
  */
 export function getDailyWorkoutGameIds(dateKey: string): GameId[] {
   const rng = createSeededRng(`memo-it-daily-${dateKey}`);
   const dayNumber = Math.floor(parseDateKey(dateKey).getTime() / 86_400_000);
 
-  return CATEGORY_IDS.map((category, idx) => {
+  return BRAIN_CATEGORY_IDS.map((category, idx) => {
     const games = GAMES_BY_CATEGORY[category];
     const pickIndex = (dayNumber + idx + Math.floor(rng() * games.length)) % games.length;
     return games[Math.abs(pickIndex) % games.length].id;
@@ -140,26 +146,26 @@ export function ensureDailyRecord(
 }
 
 export function calculateDailyCompositeScore(
-  scoresByCategory: Partial<Record<CategoryId, number>>,
+  scoresByCategory: Partial<Record<BrainCategoryId, number>>,
 ): number {
-  const values = Object.values(scoresByCategory).filter(
+  const values = BRAIN_CATEGORY_IDS.map((cat) => scoresByCategory[cat]).filter(
     (v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0,
   );
   if (values.length === 0) return 0;
   const avg = values.reduce((sum, v) => sum + v, 0) / values.length;
-  // Reward completing more of the 6 categories while still giving meaningful partial daily scores
-  const completionFactor = 0.65 + 0.35 * (values.length / CATEGORY_IDS.length);
+  // Reward completing more of the 7 cognitive categories while still giving meaningful partial scores
+  const completionFactor = 0.65 + 0.35 * (values.length / BRAIN_CATEGORY_IDS.length);
   return clampScore(avg * completionFactor);
 }
 
 /**
- * Computes the user's current Brain Score (0-1000) per category from recent sessions.
+ * Computes the user's current Brain Score (0-1000) per cognitive category from recent sessions.
  * Uses exponentially decayed weighting over the latest 12 sessions + a small peak bonus.
  */
-export function computeCategoryScores(sessions: GameSession[]): Record<CategoryId, number> {
-  const result = {} as Record<CategoryId, number>;
+export function computeCategoryScores(sessions: GameSession[]): Record<BrainCategoryId, number> {
+  const result = {} as Record<BrainCategoryId, number>;
 
-  for (const cat of CATEGORY_IDS) {
+  for (const cat of BRAIN_CATEGORY_IDS) {
     const catSessions = sessions
       .filter((s) => s.category === cat)
       .sort((a, b) => b.playedAt.localeCompare(a.playedAt))
@@ -189,14 +195,14 @@ export function computeCategoryScores(sessions: GameSession[]): Record<CategoryI
   return result;
 }
 
-export function computeTotalBrainScore(categoryScores: Record<CategoryId, number>): number {
-  const scores = CATEGORY_IDS.map((cat) => categoryScores[cat]);
+export function computeTotalBrainScore(categoryScores: Record<BrainCategoryId, number>): number {
+  const scores = BRAIN_CATEGORY_IDS.map((cat) => categoryScores[cat]);
   const played = scores.filter((s) => s > 0);
   if (played.length === 0) return 0;
 
   const playedAvg = played.reduce((sum, s) => sum + s, 0) / played.length;
-  const overallAvg = scores.reduce((sum, s) => sum + s, 0) / CATEGORY_IDS.length;
-  // Blend active category average with whole-brain coverage so training all 6 categories lifts total score
+  const overallAvg = scores.reduce((sum, s) => sum + s, 0) / BRAIN_CATEGORY_IDS.length;
+  // Blend active category average with whole-brain coverage so training all 7 categories lifts total score
   return clampScore(playedAvg * 0.45 + overallAvg * 0.55);
 }
 
@@ -223,7 +229,9 @@ export function computeStreaks(
     }
   }
   for (const s of sessions) {
-    activeSet.add(s.dateKey);
+    if (isBrainCategory(s.category)) {
+      activeSet.add(s.dateKey);
+    }
   }
 
   const sortedDates = Array.from(activeSet).sort();
@@ -265,8 +273,7 @@ export function computeStreaks(
 }
 
 /**
- * Builds the Daily Score Graph series over the last `days` calendar days.
- * Each point contains the daily score + every category score + individual games played that day.
+ * Builds the Daily Score Graph series over the last `days` calendar days (cognitive categories only).
  */
 export function buildDailyGraphSeries(
   dailyRecords: Record<string, DailyRecord>,
@@ -278,22 +285,23 @@ export function buildDailyGraphSeries(
 
   for (let offset = -(days - 1); offset <= 0; offset += 1) {
     const dateKey = shiftDateKey(todayKey, offset);
-    const daySessions = sessions.filter((s) => s.dateKey === dateKey);
+    const daySessions = sessions.filter(
+      (s) => s.dateKey === dateKey && isBrainCategory(s.category),
+    );
     const record = dailyRecords[dateKey];
 
-    const byCategory: Partial<Record<CategoryId, number>> = {};
-    const bestByGame = new Map<GameId, { score: number; category: CategoryId }>();
+    const byCategory: Partial<Record<BrainCategoryId, number>> = {};
+    const bestByGame = new Map<GameId, { score: number; category: BrainCategoryId }>();
 
-    // Gather best score per category & per game for this date from both daily record and sessions
     if (record) {
-      for (const cat of CATEGORY_IDS) {
+      for (const cat of BRAIN_CATEGORY_IDS) {
         const val = record.scoresByCategory[cat];
         if (typeof val === 'number' && val > 0) {
           byCategory[cat] = clampScore(val);
         }
       }
       for (const entry of Object.values(record.entriesByGame)) {
-        if (entry) {
+        if (entry && isBrainCategory(entry.category)) {
           bestByGame.set(entry.gameId, { score: entry.score, category: entry.category });
         }
       }
@@ -345,7 +353,9 @@ export function buildTotalScoreTrend(
   todayKey: string,
 ): TotalTrendPoint[] {
   const points: TotalTrendPoint[] = [];
-  const sorted = [...sessions].sort((a, b) => a.playedAt.localeCompare(b.playedAt));
+  const sorted = sessions
+    .filter((s) => isBrainCategory(s.category))
+    .sort((a, b) => a.playedAt.localeCompare(b.playedAt));
 
   for (let offset = -(days - 1); offset <= 0; offset += 1) {
     const dateKey = shiftDateKey(todayKey, offset);
@@ -369,6 +379,7 @@ export function buildTotalScoreTrend(
 export function getPersonalBests(sessions: GameSession[]): Partial<Record<GameId, number>> {
   const bests: Partial<Record<GameId, number>> = {};
   for (const s of sessions) {
+    if (!isBrainCategory(s.category)) continue;
     const current = bests[s.gameId] ?? 0;
     if (s.normalizedScore > current) {
       bests[s.gameId] = s.normalizedScore;
@@ -378,27 +389,28 @@ export function getPersonalBests(sessions: GameSession[]): Partial<Record<GameId
 }
 
 export function getProfileSummaryStats(data: BrainStoreData, todayKey: string) {
-  const categoryScores = computeCategoryScores(data.sessions);
+  const brainSessions = data.sessions.filter((s) => isBrainCategory(s.category));
+  const categoryScores = computeCategoryScores(brainSessions);
   const totalBrainScore = computeTotalBrainScore(categoryScores);
   const tier = getBrainTier(totalBrainScore);
-  const streaks = computeStreaks(data.dailyRecords, data.sessions, todayKey);
-  const totalSessions = data.sessions.length;
+  const streaks = computeStreaks(data.dailyRecords, brainSessions, todayKey);
+  const totalSessions = brainSessions.length;
   const totalMinutes = Math.round(
-    data.sessions.reduce((sum, s) => sum + s.durationSec, 0) / 60,
+    brainSessions.reduce((sum, s) => sum + s.durationSec, 0) / 60,
   );
   const avgAccuracy =
     totalSessions > 0
       ? Math.round(
-          data.sessions.reduce((sum, s) => sum + s.accuracy, 0) / totalSessions,
+          brainSessions.reduce((sum, s) => sum + s.accuracy, 0) / totalSessions,
         )
       : 0;
 
-  let strongestCategory: CategoryId | null = null;
-  let weakestCategory: CategoryId | null = null;
+  let strongestCategory: BrainCategoryId | null = null;
+  let weakestCategory: BrainCategoryId | null = null;
   let maxVal = -1;
   let minVal = 1001;
 
-  for (const cat of CATEGORY_IDS) {
+  for (const cat of BRAIN_CATEGORY_IDS) {
     const val = categoryScores[cat];
     if (val > 0 && val > maxVal) {
       maxVal = val;
@@ -424,8 +436,7 @@ export function getProfileSummaryStats(data: BrainStoreData, todayKey: string) {
 }
 
 /**
- * Generates 14 days of realistic sample brain-training data so users can explore
- * rich daily & total graphs immediately if they choose "Load Sample History".
+ * Generates 14 days of realistic sample brain-training data across all 7 cognitive domains.
  */
 export function generateSampleHistory(todayKey: string): {
   sessions: GameSession[];
@@ -435,13 +446,14 @@ export function generateSampleHistory(todayKey: string): {
   const sessions: GameSession[] = [];
   const dailyRecords: Record<string, DailyRecord> = {};
 
-  const baselines: Record<CategoryId, number> = {
+  const baselines: Record<BrainCategoryId, number> = {
     memory: 540,
     math: 610,
     focus: 510,
     logic: 580,
     speed: 560,
     language: 530,
+    spatial: 550,
   };
 
   for (let offset = -13; offset <= 0; offset += 1) {
@@ -450,17 +462,19 @@ export function generateSampleHistory(todayKey: string): {
     if (offset === -9) continue;
 
     const workoutGameIds = getDailyWorkoutGameIds(dateKey);
-    const countToComplete = offset === 0 ? 4 : offset % 4 === 0 ? 5 : 6;
+    const countToComplete = offset === 0 ? 5 : offset % 4 === 0 ? 6 : 7;
     const pickedGames = workoutGameIds.slice(0, countToComplete);
 
-    const scoresByCategory: Partial<Record<CategoryId, number>> = {};
+    const scoresByCategory: Partial<Record<BrainCategoryId, number>> = {};
     const entriesByGame: DailyRecord['entriesByGame'] = {};
 
     pickedGames.forEach((gameId, idx) => {
       const meta = GAMES_BY_ID[gameId];
+      if (!isBrainCategory(meta.category)) return;
+      const cat = meta.category;
       const progression = (offset + 13) * 14;
       const noise = Math.round((rng() - 0.35) * 140);
-      const score = clampScore(baselines[meta.category] + progression + noise);
+      const score = clampScore(baselines[cat] + progression + noise);
       const accuracy = Math.max(68, Math.min(99, Math.round(74 + (score / 1000) * 24)));
       const playedDate = parseDateKey(dateKey);
       playedDate.setHours(8 + idx, Math.floor(rng() * 55), 0, 0);
@@ -469,7 +483,7 @@ export function generateSampleHistory(todayKey: string): {
       sessions.push({
         id: `sample-${dateKey}-${gameId}`,
         gameId,
-        category: meta.category,
+        category: cat,
         dateKey,
         playedAt,
         rawScore: Math.round(score * 1.4),
@@ -484,10 +498,10 @@ export function generateSampleHistory(todayKey: string): {
         difficulty: 'standard',
       });
 
-      scoresByCategory[meta.category] = score;
+      scoresByCategory[cat] = score;
       entriesByGame[gameId] = {
         gameId,
-        category: meta.category,
+        category: cat,
         score,
         accuracy,
         playedAt,

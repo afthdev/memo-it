@@ -3,7 +3,9 @@ import {
   Brain,
   Calculator,
   Eye,
+  PartyPopper,
   Puzzle,
+  Shapes,
   Zap,
   type LucideProps,
 } from 'lucide-react';
@@ -27,5 +29,9 @@ export function CategoryIcon({ category, ...props }: CategoryIconProps) {
       return <Zap {...props} />;
     case 'language':
       return <BookOpen {...props} />;
+    case 'spatial':
+      return <Shapes {...props} />;
+    case 'party':
+      return <PartyPopper {...props} />;
   }
 }

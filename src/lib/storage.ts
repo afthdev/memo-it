@@ -1,10 +1,13 @@
-import { CATEGORY_IDS, GAMES_BY_ID } from '../data/categories';
+import { BRAIN_CATEGORY_IDS, GAMES_BY_ID, isBrainCategory } from '../data/categories';
 import type {
+  BrainCategoryId,
   BrainStoreData,
   CategoryId,
   DailyRecord,
   GameId,
+  GameResultPayload,
   GameSession,
+  Difficulty,
   ThemeMode,
   UserProfile,
 } from '../types/brain';
@@ -23,7 +26,7 @@ const ALLOWED_AVATARS = ['🧠', '⚡', '🦊', '🦉', '🚀', '🎯', '🌟', 
 export { ALLOWED_AVATARS };
 
 export function sanitizeDisplayName(raw: string): string {
-  // Strip control characters and clamp length to prevent layout abuse
+  // Strip control characters and angle brackets to prevent layout abuse
   const cleaned = raw.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, 28);
   return cleaned.length > 0 ? cleaned : 'Brain Explorer';
 }
@@ -47,12 +50,16 @@ export function createDefaultStore(): BrainStoreData {
   };
 }
 
-function isValidCategory(val: unknown): val is CategoryId {
-  return typeof val === 'string' && CATEGORY_IDS.includes(val as CategoryId);
+function isValidBrainCategory(val: unknown): val is BrainCategoryId {
+  return typeof val === 'string' && BRAIN_CATEGORY_IDS.includes(val as BrainCategoryId);
 }
 
 function isValidGameId(val: unknown): val is GameId {
   return typeof val === 'string' && Object.prototype.hasOwnProperty.call(GAMES_BY_ID, val);
+}
+
+function isValidBrainGameId(val: unknown): val is GameId {
+  return isValidGameId(val) && isBrainCategory(GAMES_BY_ID[val].category);
 }
 
 function isValidDateKey(val: unknown): val is string {
@@ -62,49 +69,76 @@ function isValidDateKey(val: unknown): val is string {
 function sanitizeSession(raw: unknown): GameSession | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
-  if (!isValidGameId(obj.gameId) || !isValidCategory(obj.category) || !isValidDateKey(obj.dateKey)) {
+  if (
+    !isValidBrainGameId(obj.gameId) ||
+    !isValidBrainCategory(obj.category) ||
+    !isValidDateKey(obj.dateKey)
+  ) {
     return null;
   }
-  const themeDifficulty =
+  const themeDifficulty: Difficulty =
     obj.difficulty === 'casual' || obj.difficulty === 'standard' || obj.difficulty === 'intense'
       ? obj.difficulty
       : 'standard';
 
   return {
-    id: typeof obj.id === 'string' && obj.id.length <= 80 ? obj.id : `s-${Date.now()}-${Math.random()}`,
+    id:
+      typeof obj.id === 'string' && obj.id.length <= 80
+        ? obj.id
+        : `s-${Date.now()}-${Math.random()}`,
     gameId: obj.gameId,
     category: obj.category,
     dateKey: obj.dateKey,
     playedAt: typeof obj.playedAt === 'string' ? obj.playedAt : new Date().toISOString(),
-    rawScore: typeof obj.rawScore === 'number' && Number.isFinite(obj.rawScore) ? Math.max(0, Math.round(obj.rawScore)) : 0,
+    rawScore:
+      typeof obj.rawScore === 'number' && Number.isFinite(obj.rawScore)
+        ? Math.max(0, Math.round(obj.rawScore))
+        : 0,
     normalizedScore: clampScore(Number(obj.normalizedScore)),
     accuracy: Math.max(0, Math.min(100, Math.round(Number(obj.accuracy) || 0))),
     durationSec: Math.max(1, Math.min(3600, Math.round(Number(obj.durationSec) || 30))),
     bestStreak: Math.max(0, Math.round(Number(obj.bestStreak) || 0)),
     roundsCompleted: Math.max(0, Math.round(Number(obj.roundsCompleted) || 0)),
-    summaryStatLabel: typeof obj.summaryStatLabel === 'string' ? obj.summaryStatLabel.slice(0, 32) : 'Accuracy',
-    summaryStatValue: typeof obj.summaryStatValue === 'string' ? obj.summaryStatValue.slice(0, 32) : '0%',
+    summaryStatLabel:
+      typeof obj.summaryStatLabel === 'string' ? obj.summaryStatLabel.slice(0, 32) : 'Accuracy',
+    summaryStatValue:
+      typeof obj.summaryStatValue === 'string' ? obj.summaryStatValue.slice(0, 32) : '0%',
     isDaily: Boolean(obj.isDaily),
     difficulty: themeDifficulty,
   };
+}
+
+function upgradeWorkoutIds(dateKey: string, existingIds: GameId[]): GameId[] {
+  const fresh = getDailyWorkoutGameIds(dateKey);
+  const byCategory = new Map<BrainCategoryId, GameId>();
+
+  for (const id of existingIds) {
+    const cat = GAMES_BY_ID[id]?.category;
+    if (cat && isBrainCategory(cat) && !byCategory.has(cat)) {
+      byCategory.set(cat, id);
+    }
+  }
+
+  return BRAIN_CATEGORY_IDS.map((cat, idx) => byCategory.get(cat) ?? fresh[idx]);
 }
 
 function sanitizeDailyRecord(dateKey: string, raw: unknown): DailyRecord | null {
   if (!isValidDateKey(dateKey) || !raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
 
-  const workoutGameIds = Array.isArray(obj.workoutGameIds)
-    ? obj.workoutGameIds.filter(isValidGameId)
-    : getDailyWorkoutGameIds(dateKey);
+  const rawWorkout = Array.isArray(obj.workoutGameIds)
+    ? obj.workoutGameIds.filter(isValidBrainGameId)
+    : [];
+  const workoutGameIds = upgradeWorkoutIds(dateKey, rawWorkout);
 
   const completedGameIds = Array.isArray(obj.completedGameIds)
-    ? Array.from(new Set(obj.completedGameIds.filter(isValidGameId)))
+    ? Array.from(new Set(obj.completedGameIds.filter(isValidBrainGameId)))
     : [];
 
-  const scoresByCategory: Partial<Record<CategoryId, number>> = {};
+  const scoresByCategory: Partial<Record<BrainCategoryId, number>> = {};
   if (obj.scoresByCategory && typeof obj.scoresByCategory === 'object') {
     for (const [k, v] of Object.entries(obj.scoresByCategory as Record<string, unknown>)) {
-      if (isValidCategory(k) && typeof v === 'number' && Number.isFinite(v)) {
+      if (isValidBrainCategory(k) && typeof v === 'number' && Number.isFinite(v)) {
         scoresByCategory[k] = clampScore(v);
       }
     }
@@ -113,15 +147,21 @@ function sanitizeDailyRecord(dateKey: string, raw: unknown): DailyRecord | null 
   const entriesByGame: DailyRecord['entriesByGame'] = {};
   if (obj.entriesByGame && typeof obj.entriesByGame === 'object') {
     for (const [k, v] of Object.entries(obj.entriesByGame as Record<string, unknown>)) {
-      if (isValidGameId(k) && v && typeof v === 'object') {
+      if (isValidBrainGameId(k) && v && typeof v === 'object') {
         const entryObj = v as Record<string, unknown>;
-        entriesByGame[k] = {
-          gameId: k,
-          category: GAMES_BY_ID[k].category,
-          score: clampScore(Number(entryObj.score)),
-          accuracy: Math.max(0, Math.min(100, Math.round(Number(entryObj.accuracy) || 0))),
-          playedAt: typeof entryObj.playedAt === 'string' ? entryObj.playedAt : new Date().toISOString(),
-        };
+        const cat = GAMES_BY_ID[k].category;
+        if (isBrainCategory(cat)) {
+          entriesByGame[k] = {
+            gameId: k,
+            category: cat,
+            score: clampScore(Number(entryObj.score)),
+            accuracy: Math.max(0, Math.min(100, Math.round(Number(entryObj.accuracy) || 0))),
+            playedAt:
+              typeof entryObj.playedAt === 'string'
+                ? entryObj.playedAt
+                : new Date().toISOString(),
+          };
+        }
       }
     }
   }
@@ -133,7 +173,7 @@ function sanitizeDailyRecord(dateKey: string, raw: unknown): DailyRecord | null 
 
   return {
     dateKey,
-    workoutGameIds: workoutGameIds.length === 6 ? workoutGameIds : getDailyWorkoutGameIds(dateKey),
+    workoutGameIds,
     completedGameIds,
     scoresByCategory,
     entriesByGame,
@@ -150,10 +190,20 @@ export function validateStoreData(raw: unknown): BrainStoreData {
   const rawProfile = (obj.profile ?? {}) as Record<string, unknown>;
   const theme: ThemeMode = rawProfile.theme === 'dark' ? 'dark' : 'light';
   const profile: UserProfile = {
-    name: typeof rawProfile.name === 'string' ? sanitizeDisplayName(rawProfile.name) : fallback.profile.name,
-    avatar: typeof rawProfile.avatar === 'string' ? sanitizeAvatar(rawProfile.avatar) : fallback.profile.avatar,
-    createdAt: typeof rawProfile.createdAt === 'string' ? rawProfile.createdAt : fallback.profile.createdAt,
-    soundEnabled: typeof rawProfile.soundEnabled === 'boolean' ? rawProfile.soundEnabled : true,
+    name:
+      typeof rawProfile.name === 'string'
+        ? sanitizeDisplayName(rawProfile.name)
+        : fallback.profile.name,
+    avatar:
+      typeof rawProfile.avatar === 'string'
+        ? sanitizeAvatar(rawProfile.avatar)
+        : fallback.profile.avatar,
+    createdAt:
+      typeof rawProfile.createdAt === 'string'
+        ? rawProfile.createdAt
+        : fallback.profile.createdAt,
+    soundEnabled:
+      typeof rawProfile.soundEnabled === 'boolean' ? rawProfile.soundEnabled : true,
     theme,
   };
 
@@ -198,17 +248,30 @@ export function saveStore(data: BrainStoreData): void {
   }
 }
 
+export interface RecordSessionInput extends GameResultPayload {
+  gameId: GameId;
+  category: CategoryId;
+  isDaily: boolean;
+  difficulty: Difficulty;
+}
+
 export function recordCompletedSession(
   store: BrainStoreData,
-  sessionInput: Omit<GameSession, 'id' | 'dateKey' | 'playedAt'>,
+  sessionInput: RecordSessionInput,
   now: Date = new Date(),
-): { nextStore: BrainStoreData; savedSession: GameSession } {
+): { nextStore: BrainStoreData; savedSession: GameSession | null } {
+  // Party & other unscored games never count toward Brain Score, daily graphs, or streaks.
+  if (!isBrainCategory(sessionInput.category)) {
+    return { nextStore: store, savedSession: null };
+  }
+
   const dateKey = getDateKey(now);
   const playedAt = now.toISOString();
   const id = `sess-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
 
   const savedSession: GameSession = {
     ...sessionInput,
+    category: sessionInput.category,
     id,
     dateKey,
     playedAt,
@@ -227,7 +290,7 @@ export function recordCompletedSession(
       : daily.completedGameIds;
 
   const prevCategoryScore = daily.scoresByCategory[savedSession.category] ?? 0;
-  const scoresByCategory: Partial<Record<CategoryId, number>> = {
+  const scoresByCategory: Partial<Record<BrainCategoryId, number>> = {
     ...daily.scoresByCategory,
     [savedSession.category]: Math.max(prevCategoryScore, savedSession.normalizedScore),
   };

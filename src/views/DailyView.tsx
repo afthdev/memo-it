@@ -69,8 +69,8 @@ export function DailyView({
 
           <p className="daily-hero-desc">
             {isComplete
-              ? 'All six cognitive domains trained today. Replay any game below to sharpen your daily score.'
-              : 'Six bite-sized visual challenges across Memory, Math, Focus, Logic, Speed, and Language.'}
+              ? 'All seven cognitive domains trained today. Replay any game below to sharpen your daily score.'
+              : 'Seven bite-sized visual challenges across Memory, Math, Focus, Logic, Speed, Language, and Spatial & Visual.'}
           </p>
 
           <div className="daily-hero-actions">
@@ -107,8 +107,8 @@ export function DailyView({
             </div>
           </div>
 
-          {/* Compact 6-Domain Circuit Strip */}
-          <div className="hero-domain-strip" aria-label="Today's 6 cognitive domains progress">
+          {/* Compact 7-Domain Circuit Strip */}
+          <div className="hero-domain-strip" aria-label="Today's 7 cognitive domains progress">
             {todayRecord.workoutGameIds.map((gameId) => {
               const game = GAMES_BY_ID[gameId];
               const cat = CATEGORIES[game.category];
@@ -139,16 +139,16 @@ export function DailyView({
         <DailyConstellation todayRecord={todayRecord} />
       </section>
 
-      {/* Today's 6-Game Visual Circuit */}
+      {/* Today's 7-Game Visual Circuit */}
       <section className="section-block">
         <div className="section-head">
           <div>
-            <h2>Today&apos;s 6-Category Circuit</h2>
-            <p>Visual daily drills curated across all six cognitive domains</p>
+            <h2>Today&apos;s {totalCount}-Category Circuit</h2>
+            <p>Visual daily drills curated across all {totalCount} cognitive domains</p>
           </div>
           {isComplete ? (
             <span className="complete-pill">
-              <Trophy size={14} aria-hidden="true" /> All 6 Completed
+              <Trophy size={14} aria-hidden="true" /> All {totalCount} Completed
             </span>
           ) : (
             <span className="progress-pill mono-num">

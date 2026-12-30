@@ -7,6 +7,7 @@ export interface GameHudState {
   progressPercent: number;
   lives?: number;
   maxLives?: number;
+  partyStatus?: string;
 }
 
 export interface ActiveGameProps {

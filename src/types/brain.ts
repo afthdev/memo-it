@@ -1,13 +1,16 @@
-export type CategoryId =
+export type BrainCategoryId =
   | 'memory'
   | 'math'
   | 'focus'
   | 'logic'
   | 'speed'
-  | 'language';
+  | 'language'
+  | 'spatial';
+
+export type CategoryId = BrainCategoryId | 'party';
 
 export type GameId =
-  // Memory (7)
+  // Memory (13)
   | 'pattern-matrix'
   | 'sequence-echo'
   | 'number-span'
@@ -15,7 +18,13 @@ export type GameId =
   | 'n-back-pulse'
   | 'path-recall'
   | 'icon-vault'
-  // Math (7)
+  | 'word-recall'
+  | 'color-grid-memory'
+  | 'story-order'
+  | 'missing-tile'
+  | 'dual-position'
+  | 'face-name-match'
+  // Math (12)
   | 'speed-arithmetic'
   | 'number-balance'
   | 'missing-operator'
@@ -23,7 +32,12 @@ export type GameId =
   | 'target-sum'
   | 'percent-pulse'
   | 'estimate-rush'
-  // Focus (7)
+  | 'prime-hunter'
+  | 'equation-builder'
+  | 'roman-numerals'
+  | 'ratio-scale'
+  | 'clock-math'
+  // Focus (12)
   | 'stroop-clash'
   | 'odd-signal'
   | 'flanker-arrows'
@@ -31,7 +45,12 @@ export type GameId =
   | 'visual-search'
   | 'orbit-track'
   | 'schulte-grid'
-  // Logic (7)
+  | 'change-blink'
+  | 'count-glimpse'
+  | 'number-cancel'
+  | 'split-watch'
+  | 'trail-switch'
+  // Logic (13)
   | 'pattern-sequence'
   | 'rule-switch'
   | 'matrix-logic'
@@ -39,7 +58,13 @@ export type GameId =
   | 'mental-rotation'
   | 'tower-stack'
   | 'circuit-gates'
-  // Speed (7)
+  | 'lights-flip'
+  | 'scale-deduce'
+  | 'knights-knaves'
+  | 'mini-sudoku'
+  | 'order-clues'
+  | 'set-finder'
+  // Speed (12)
   | 'flash-reflex'
   | 'symbol-sprint'
   | 'symbol-digit'
@@ -47,28 +72,70 @@ export type GameId =
   | 'color-tap'
   | 'direction-dash'
   | 'sort-rush'
-  // Language (7)
+  | 'parity-dash'
+  | 'stop-zone'
+  | 'quick-category'
+  | 'key-sprint'
+  | 'size-clash'
+  // Language (12)
   | 'word-scramble'
   | 'synonym-clash'
   | 'word-analogy'
   | 'odd-word'
   | 'spelling-guard'
   | 'letter-link'
-  | 'context-fill';
+  | 'context-fill'
+  | 'prefix-forge'
+  | 'rhyme-rush'
+  | 'idiom-decode'
+  | 'letter-drop'
+  | 'word-ladder'
+  // Spatial & Visual (13)
+  | 'cube-fold'
+  | 'symmetry-mirror'
+  | 'tangram-fit'
+  | 'isometric-blocks'
+  | 'paper-punch'
+  | 'angle-gauge'
+  | 'maze-navigator'
+  | 'shadow-cast'
+  | 'shape-slice'
+  | 'color-gradient'
+  | 'embedded-shape'
+  | 'path-compass'
+  | 'area-judge'
+  // Party — Local Multiplayer, Unscored (13)
+  | 'party-reaction-duel'
+  | 'party-tug-of-war'
+  | 'party-hot-potato'
+  | 'party-impostor'
+  | 'party-wavelength'
+  | 'party-dots-boxes'
+  | 'party-connect-four'
+  | 'party-memory-duel'
+  | 'party-math-clash'
+  | 'party-taboo-clue'
+  | 'party-color-slap'
+  | 'party-nim-stones'
+  | 'party-bluff-dice';
 
 export type Difficulty = 'casual' | 'standard' | 'intense';
 
 export type ThemeMode = 'dark' | 'light';
 
+export type PartyPlayMode = 'split-screen' | 'shared-board' | 'pass-and-play';
+
 export interface CategoryMeta {
   id: CategoryId;
   name: string;
   shortName: string;
+  radarLabel: string;
   description: string;
   skillLabel: string;
   color: string;
   colorLight: string;
   gradient: string;
+  countsForBrainScore: boolean;
 }
 
 export interface GameMeta {
@@ -79,23 +146,34 @@ export interface GameMeta {
   instructions: string[];
   estimatedSec: number;
   scoringHint: string;
+  playersLabel?: string;
+  playMode?: PartyPlayMode;
+}
+
+export interface PartyStandingItem {
+  name: string;
+  value: string;
+  color?: string;
+  isWinner?: boolean;
 }
 
 export interface GameResultPayload {
   rawScore: number;
-  normalizedScore: number; // 0 to 1000
+  normalizedScore: number; // 0 to 1000 (ignored for unscored Party games)
   accuracy: number; // 0 to 100
   durationSec: number;
   bestStreak: number;
   roundsCompleted: number;
   summaryStatLabel: string;
   summaryStatValue: string;
+  partyHeadline?: string;
+  partyStandings?: PartyStandingItem[];
 }
 
 export interface GameSession extends GameResultPayload {
   id: string;
   gameId: GameId;
-  category: CategoryId;
+  category: BrainCategoryId;
   dateKey: string; // YYYY-MM-DD (local)
   playedAt: string; // ISO timestamp
   isDaily: boolean;
@@ -104,7 +182,7 @@ export interface GameSession extends GameResultPayload {
 
 export interface DailyGameEntry {
   gameId: GameId;
-  category: CategoryId;
+  category: BrainCategoryId;
   score: number;
   accuracy: number;
   playedAt: string;
@@ -114,7 +192,7 @@ export interface DailyRecord {
   dateKey: string;
   workoutGameIds: GameId[];
   completedGameIds: GameId[];
-  scoresByCategory: Partial<Record<CategoryId, number>>;
+  scoresByCategory: Partial<Record<BrainCategoryId, number>>;
   entriesByGame: Partial<Record<GameId, DailyGameEntry>>;
   dailyScore: number; // 0 to 1000
   completedAt?: string;
@@ -141,11 +219,11 @@ export interface DailyGraphPoint {
   fullDateLabel: string;
   dailyScore: number;
   gamesPlayed: number;
-  byCategory: Partial<Record<CategoryId, number>>;
+  byCategory: Partial<Record<BrainCategoryId, number>>;
   games: {
     gameId: GameId;
     title: string;
-    category: CategoryId;
+    category: BrainCategoryId;
     score: number;
   }[];
 }
@@ -154,7 +232,7 @@ export interface TotalTrendPoint {
   dateKey: string;
   label: string;
   totalBrainScore: number;
-  byCategory: Record<CategoryId, number>;
+  byCategory: Record<BrainCategoryId, number>;
   sessionsCount: number;
 }
 

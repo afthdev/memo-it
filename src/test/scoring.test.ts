@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORY_IDS, GAMES, GAMES_BY_ID } from '../data/categories';
+import {
+  BRAIN_CATEGORY_IDS,
+  CATEGORIES,
+  CATEGORY_IDS,
+  GAMES,
+  GAMES_BY_ID,
+} from '../data/categories';
 import {
   buildDailyGraphSeries,
   buildTotalScoreTrend,
@@ -16,37 +22,59 @@ import {
   sanitizeDisplayName,
   validateStoreData,
 } from '../lib/storage';
+import type { CategoryId } from '../types/brain';
 
-describe('Memo-It catalog & daily workout generation', () => {
-  it('provides 42 games spanning all 6 cognitive categories (7 per category)', () => {
-    expect(GAMES).toHaveLength(42);
+describe('Memo-It 100-game catalog & daily workout generation', () => {
+  it('provides exactly 100 games fairly distributed across all 8 genres (12-13 per genre)', () => {
+    expect(GAMES).toHaveLength(100);
+    expect(CATEGORY_IDS).toHaveLength(8);
+    expect(BRAIN_CATEGORY_IDS).toHaveLength(7);
+
+    const expectedCounts: Record<CategoryId, number> = {
+      memory: 13,
+      math: 12,
+      focus: 12,
+      logic: 13,
+      speed: 12,
+      language: 12,
+      spatial: 13,
+      party: 13,
+    };
+
     for (const cat of CATEGORY_IDS) {
       const count = GAMES.filter((g) => g.category === cat).length;
-      expect(count).toBe(7);
+      expect(count).toBe(expectedCounts[cat]);
     }
+
+    // Verify Spatial & Visual is scored, while Party is explicitly unscored
+    expect(CATEGORIES.spatial.countsForBrainScore).toBe(true);
+    expect(CATEGORIES.party.countsForBrainScore).toBe(false);
   });
 
-  it('builds a deterministic 6-game daily workout with 1 game per category', () => {
+  it('builds a deterministic 7-game daily workout covering all 7 cognitive domains and never Party', () => {
     const dayA = getDailyWorkoutGameIds('2026-12-07');
     const dayARepeat = getDailyWorkoutGameIds('2026-12-07');
     expect(dayA).toEqual(dayARepeat);
-    expect(dayA).toHaveLength(6);
+    expect(dayA).toHaveLength(7);
 
     const categoriesCovered = new Set(dayA.map((id) => GAMES_BY_ID[id].category));
-    expect(categoriesCovered.size).toBe(6);
+    expect(categoriesCovered.size).toBe(7);
+    expect(categoriesCovered.has('spatial')).toBe(true);
+    expect(categoriesCovered.has('party')).toBe(false);
   });
 });
 
 describe('Daily scoring, category graphs & total brain score', () => {
-  it('records daily sessions by category and computes daily & total brain scores', () => {
+  it('records daily sessions by category and computes daily & total brain scores including Spatial & Visual', () => {
     let store = createDefaultStore();
     const day = new Date(2026, 11, 7, 9, 30, 0);
     const workout = getDailyWorkoutGameIds('2026-12-07');
 
-    // Play 3 games from today's daily workout
-    workout.slice(0, 3).forEach((gameId, idx) => {
+    // Play 4 games from today's daily workout (including Spatial & Visual at index 6)
+    const picks = [workout[0], workout[1], workout[2], workout[6]];
+    picks.forEach((gameId, idx) => {
       const cat = GAMES_BY_ID[gameId].category;
-      const { nextStore } = recordCompletedSession(
+      const { nextStore, savedSession } = recordCompletedSession(
         store,
         {
           gameId,
@@ -64,21 +92,24 @@ describe('Daily scoring, category graphs & total brain score', () => {
         },
         day,
       );
+      expect(savedSession).not.toBeNull();
       store = nextStore;
     });
 
     const dailyRec = store.dailyRecords['2026-12-07'];
-    expect(dailyRec.completedGameIds).toHaveLength(3);
+    expect(dailyRec.completedGameIds).toHaveLength(4);
+    expect(dailyRec.scoresByCategory.spatial).toBeGreaterThan(700);
     expect(dailyRec.dailyScore).toBeGreaterThan(500);
 
     const graph = buildDailyGraphSeries(store.dailyRecords, store.sessions, 7, '2026-12-07');
     expect(graph).toHaveLength(7);
     const todayPoint = graph[graph.length - 1];
     expect(todayPoint.dateKey).toBe('2026-12-07');
-    expect(todayPoint.games).toHaveLength(3);
-    expect(Object.keys(todayPoint.byCategory)).toHaveLength(3);
+    expect(todayPoint.games).toHaveLength(4);
+    expect(Object.keys(todayPoint.byCategory)).toHaveLength(4);
 
     const catScores = computeCategoryScores(store.sessions);
+    expect(catScores.spatial).toBeGreaterThan(700);
     const totalBrain = computeTotalBrainScore(catScores);
     expect(totalBrain).toBeGreaterThan(300);
 
@@ -87,7 +118,40 @@ describe('Daily scoring, category graphs & total brain score', () => {
     expect(trend[trend.length - 1].totalBrainScore).toBe(totalBrain);
   });
 
-  it('calculates streaks and sample history accurately', () => {
+  it('never counts Party games toward Brain Score, sessions, streaks, or daily records', () => {
+    const store = createDefaultStore();
+    const day = new Date(2026, 11, 7, 19, 0, 0);
+
+    const { nextStore, savedSession } = recordCompletedSession(
+      store,
+      {
+        gameId: 'party-reaction-duel',
+        category: 'party',
+        rawScore: 500,
+        normalizedScore: 950,
+        accuracy: 100,
+        durationSec: 60,
+        bestStreak: 5,
+        roundsCompleted: 5,
+        summaryStatLabel: 'Final Score',
+        summaryStatValue: '5 – 3',
+        isDaily: false,
+        difficulty: 'standard',
+      },
+      day,
+    );
+
+    expect(savedSession).toBeNull();
+    expect(nextStore.sessions).toHaveLength(0);
+    expect(Object.keys(nextStore.dailyRecords)).toHaveLength(0);
+
+    const summary = getProfileSummaryStats(nextStore, '2026-12-07');
+    expect(summary.totalBrainScore).toBe(0);
+    expect(summary.currentStreak).toBe(0);
+    expect(summary.totalSessions).toBe(0);
+  });
+
+  it('calculates streaks and 7-domain sample history accurately', () => {
     const sample = generateSampleHistory('2026-12-07');
     const streaks = computeStreaks(sample.dailyRecords, sample.sessions, '2026-12-07');
     expect(streaks.currentStreak).toBeGreaterThanOrEqual(8);
@@ -100,12 +164,13 @@ describe('Daily scoring, category graphs & total brain score', () => {
     };
     const summary = getProfileSummaryStats(store, '2026-12-07');
     expect(summary.totalBrainScore).toBeGreaterThan(400);
+    expect(summary.categoryScores.spatial).toBeGreaterThan(0);
     expect(summary.strongestCategory).not.toBeNull();
   });
 });
 
-describe('Security & input sanitization for local storage', () => {
-  it('sanitizes profile display names and clamps untrusted imported scores', () => {
+describe('Security, migration & input sanitization for local storage', () => {
+  it('sanitizes profile display names, strips party sessions, upgrades 6-game workouts, and clamps untrusted scores', () => {
     expect(sanitizeDisplayName('  <script>alert(1)</script>  ')).toBe('scriptalert(1)/script');
     expect(sanitizeDisplayName('   ')).toBe('Brain Explorer');
 
@@ -128,12 +193,44 @@ describe('Security & input sanitization for local storage', () => {
           difficulty: 'standard',
         },
         {
+          id: 'party-smuggled',
+          gameId: 'party-connect-four',
+          category: 'party',
+          dateKey: '2026-12-07',
+          playedAt: '2026-12-07T10:00:00.000Z',
+          rawScore: 1000,
+          normalizedScore: 1000,
+          accuracy: 100,
+          durationSec: 90,
+          bestStreak: 0,
+          roundsCompleted: 1,
+          isDaily: false,
+          difficulty: 'standard',
+        },
+        {
           id: 'bad',
           gameId: 'not-a-real-game',
           category: 'math',
           dateKey: 'invalid-date',
         },
       ],
+      dailyRecords: {
+        '2026-12-07': {
+          dateKey: '2026-12-07',
+          workoutGameIds: [
+            'pattern-matrix',
+            'speed-arithmetic',
+            'stroop-clash',
+            'pattern-sequence',
+            'flash-reflex',
+            'word-scramble',
+          ],
+          completedGameIds: ['speed-arithmetic'],
+          scoresByCategory: { math: 820 },
+          entriesByGame: {},
+          dailyScore: 600,
+        },
+      },
     });
 
     expect(validated.profile.avatar).toBe('🧠');
@@ -141,5 +238,13 @@ describe('Security & input sanitization for local storage', () => {
     expect(validated.sessions).toHaveLength(1);
     expect(validated.sessions[0].normalizedScore).toBe(1000);
     expect(validated.sessions[0].accuracy).toBe(100);
+
+    // Legacy 6-game workout automatically upgraded to include a Spatial & Visual game
+    const upgraded = validated.dailyRecords['2026-12-07'];
+    expect(upgraded.workoutGameIds).toHaveLength(7);
+    expect(upgraded.completedGameIds).toEqual(['speed-arithmetic']);
+    expect(
+      upgraded.workoutGameIds.some((id) => GAMES_BY_ID[id].category === 'spatial'),
+    ).toBe(true);
   });
 });

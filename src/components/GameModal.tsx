@@ -4,8 +4,12 @@ import {
   CheckCircle2,
   Flame,
   Heart,
+  PartyPopper,
   Play,
   RotateCcw,
+  Sparkles,
+  Trophy,
+  Users,
   Volume2,
   VolumeX,
   X,
@@ -41,6 +45,12 @@ type ModalStage = 'intro' | 'playing' | 'summary';
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const PLAY_MODE_LABELS = {
+  'split-screen': 'Split Screen',
+  'shared-board': 'Shared Board',
+  'pass-and-play': 'Pass & Play',
+} as const;
+
 export function GameModal({
   gameId,
   isDaily,
@@ -55,6 +65,7 @@ export function GameModal({
 }: GameModalProps) {
   const game = GAMES_BY_ID[gameId];
   const category = CATEGORIES[game.category];
+  const isParty = !category.countsForBrainScore;
   const catTextColor = `var(--cat-${game.category}-text)`;
 
   const [stage, setStage] = useState<ModalStage>('intro');
@@ -124,7 +135,20 @@ export function GameModal({
   }, [confirmExit, handleExitAttempt]);
 
   const handleHudChange = useCallback((nextHud: GameHudState) => {
-    setHud(nextHud);
+    setHud((prev) => {
+      if (
+        prev.score === nextHud.score &&
+        prev.streak === nextHud.streak &&
+        prev.progressLabel === nextHud.progressLabel &&
+        prev.progressPercent === nextHud.progressPercent &&
+        prev.lives === nextHud.lives &&
+        prev.maxLives === nextHud.maxLives &&
+        prev.partyStatus === nextHud.partyStatus
+      ) {
+        return prev;
+      }
+      return nextHud;
+    });
   }, []);
 
   const handleComplete = useCallback(
@@ -143,8 +167,8 @@ export function GameModal({
     setStage('playing');
   };
 
-  const isNewBest = result !== null && result.normalizedScore > personalBest;
-  const nextDailyMeta = nextDailyGameId ? GAMES_BY_ID[nextDailyGameId] : null;
+  const isNewBest = !isParty && result !== null && result.normalizedScore > personalBest;
+  const nextDailyMeta = !isParty && nextDailyGameId ? GAMES_BY_ID[nextDailyGameId] : null;
 
   return (
     <div
@@ -169,7 +193,12 @@ export function GameModal({
                 <CategoryIcon category={game.category} size={14} aria-hidden="true" />
                 {category.name}
               </span>
-              {isDaily && <span className="daily-tag">Daily</span>}
+              {isDaily && !isParty && <span className="daily-tag">Daily</span>}
+              {isParty && (
+                <span className="party-unscored-pill">
+                  <Sparkles size={12} aria-hidden="true" /> Just for Fun
+                </span>
+              )}
             </div>
             <h2>{game.title}</h2>
           </div>
@@ -202,39 +231,54 @@ export function GameModal({
         {/* Live HUD during play */}
         {stage === 'playing' && (
           <div className="game-hud" aria-live="off">
-            <div className="hud-stats">
-              <div className="hud-item">
-                <span className="hud-label">Score</span>
-                <strong className="hud-value mono-num">{hud.score}</strong>
-              </div>
-              <div className="hud-item">
-                <span className="hud-label">Streak</span>
-                <strong className="hud-value hud-streak mono-num">
-                  <Flame size={15} aria-hidden="true" />
-                  {hud.streak}
-                </strong>
-              </div>
-              {hud.lives !== undefined && hud.maxLives !== undefined && (
+            {isParty ? (
+              <div className="hud-stats">
                 <div className="hud-item">
-                  <span className="hud-label">Lives</span>
-                  <span className="hud-hearts" aria-label={`${hud.lives} lives remaining`}>
-                    {Array.from({ length: hud.maxLives }, (_, i) => (
-                      <Heart
-                        key={i}
-                        size={15}
-                        fill={i < hud.lives! ? '#F43F5E' : 'transparent'}
-                        color={i < hud.lives! ? '#F43F5E' : '#64748B'}
-                        aria-hidden="true"
-                      />
-                    ))}
-                  </span>
+                  <span className="hud-label">Mode</span>
+                  <strong className="hud-value" style={{ color: catTextColor }}>
+                    <Users size={14} aria-hidden="true" /> {game.playersLabel ?? 'Local Party'}
+                  </strong>
                 </div>
-              )}
-              <div className="hud-item hud-item-right">
-                <span className="hud-label">Progress</span>
-                <strong className="hud-value mono-num">{hud.progressLabel}</strong>
+                <div className="hud-item hud-item-right">
+                  <span className="hud-label">Match</span>
+                  <strong className="hud-value mono-num">{hud.progressLabel}</strong>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="hud-stats">
+                <div className="hud-item">
+                  <span className="hud-label">Score</span>
+                  <strong className="hud-value mono-num">{hud.score}</strong>
+                </div>
+                <div className="hud-item">
+                  <span className="hud-label">Streak</span>
+                  <strong className="hud-value hud-streak mono-num">
+                    <Flame size={15} aria-hidden="true" />
+                    {hud.streak}
+                  </strong>
+                </div>
+                {hud.lives !== undefined && hud.maxLives !== undefined && (
+                  <div className="hud-item">
+                    <span className="hud-label">Lives</span>
+                    <span className="hud-hearts" aria-label={`${hud.lives} lives remaining`}>
+                      {Array.from({ length: hud.maxLives }, (_, i) => (
+                        <Heart
+                          key={i}
+                          size={15}
+                          fill={i < hud.lives! ? '#F43F5E' : 'transparent'}
+                          color={i < hud.lives! ? '#F43F5E' : '#64748B'}
+                          aria-hidden="true"
+                        />
+                      ))}
+                    </span>
+                  </div>
+                )}
+                <div className="hud-item hud-item-right">
+                  <span className="hud-label">Progress</span>
+                  <strong className="hud-value mono-num">{hud.progressLabel}</strong>
+                </div>
+              </div>
+            )}
             <div className="hud-progress-track">
               <div
                 className="hud-progress-fill"
@@ -259,22 +303,41 @@ export function GameModal({
               </div>
               <p className="game-intro-tagline">{game.tagline}</p>
 
-              <div className="intro-meta-strip">
-                <div className="intro-meta-pill">
-                  <span>Personal Best</span>
-                  <strong className="mono-num">
-                    {personalBest > 0 ? `${personalBest} pts` : '—'}
-                  </strong>
+              {isParty ? (
+                <div className="intro-meta-strip">
+                  <div className="intro-meta-pill">
+                    <span>Players</span>
+                    <strong>{game.playersLabel ?? '2+ Players'}</strong>
+                  </div>
+                  <div className="intro-meta-pill">
+                    <span>Format</span>
+                    <strong>
+                      {game.playMode ? PLAY_MODE_LABELS[game.playMode] : 'Local Device'}
+                    </strong>
+                  </div>
+                  <div className="intro-meta-pill">
+                    <span>Brain Score</span>
+                    <strong style={{ color: catTextColor }}>Not Counted</strong>
+                  </div>
                 </div>
-                <div className="intro-meta-pill">
-                  <span>Duration</span>
-                  <strong className="mono-num">~{game.estimatedSec}s</strong>
+              ) : (
+                <div className="intro-meta-strip">
+                  <div className="intro-meta-pill">
+                    <span>Personal Best</span>
+                    <strong className="mono-num">
+                      {personalBest > 0 ? `${personalBest} pts` : '—'}
+                    </strong>
+                  </div>
+                  <div className="intro-meta-pill">
+                    <span>Duration</span>
+                    <strong className="mono-num">~{game.estimatedSec}s</strong>
+                  </div>
+                  <div className="intro-meta-pill">
+                    <span>{category.name} Rating</span>
+                    <strong className="mono-num">{categoryScoreBefore}</strong>
+                  </div>
                 </div>
-                <div className="intro-meta-pill">
-                  <span>{category.name} Rating</span>
-                  <strong className="mono-num">{categoryScoreBefore}</strong>
-                </div>
-              </div>
+              )}
 
               <ul className="intro-rules">
                 {game.instructions.map((line, i) => (
@@ -286,7 +349,7 @@ export function GameModal({
               </ul>
 
               <div className="difficulty-picker">
-                <span className="difficulty-label">Intensity</span>
+                <span className="difficulty-label">{isParty ? 'Match Pace' : 'Intensity'}</span>
                 <div className="segmented-control" role="group" aria-label="Game intensity">
                   {(['casual', 'standard', 'intense'] as const).map((level) => (
                     <button
@@ -327,63 +390,139 @@ export function GameModal({
 
           {stage === 'summary' && result && (
             <div className="game-summary">
-              <div
-                className="summary-crest-wrap"
-                style={{ ['--cat-color' as string]: category.color }}
-                aria-hidden="true"
-              >
-                <svg viewBox="0 0 96 96" className="summary-crest-svg">
-                  <circle cx="48" cy="48" r="40" fill="none" stroke={category.color} strokeOpacity="0.18" strokeWidth="2" strokeDasharray="4 5" />
-                  <circle cx="48" cy="48" r="30" fill={`var(--cat-${game.category}-stage)`} stroke={category.color} strokeWidth="2.5" />
-                  {isNewBest ? (
-                    <path
-                      d="M48 27L52.8 40.2L66 45L52.8 49.8L48 63L43.2 49.8L30 45L43.2 40.2L48 27Z"
-                      fill="#D97706"
-                      className="crest-pop"
-                    />
-                  ) : (
-                    <path
-                      d="M36 48.5L44.5 57L61 39.5"
-                      fill="none"
-                      stroke={category.color}
-                      strokeWidth="4.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="crest-check"
-                    />
+              {isParty ? (
+                <>
+                  <div
+                    className="party-summary-crest"
+                    style={{
+                      backgroundColor: `var(--cat-${game.category}-stage)`,
+                      color: catTextColor,
+                    }}
+                    aria-hidden="true"
+                  >
+                    <PartyPopper size={34} />
+                  </div>
+
+                  <span className="party-unscored-pill">
+                    <Sparkles size={12} aria-hidden="true" /> For Fun Only · Brain Score Unchanged
+                  </span>
+
+                  <h3 className="summary-heading">
+                    {result.partyHeadline ?? 'Party Match Complete!'}
+                  </h3>
+
+                  {result.partyStandings && result.partyStandings.length > 0 && (
+                    <div className="party-standings-list">
+                      {result.partyStandings.map((item, idx) => (
+                        <div
+                          key={`${item.name}-${idx}`}
+                          className={`party-standing-row ${item.isWinner ? 'party-standing-winner' : ''}`}
+                        >
+                          <div className="party-standing-left">
+                            {item.isWinner && (
+                              <Trophy size={15} color="#D97706" aria-hidden="true" />
+                            )}
+                            <span
+                              className="legend-dot"
+                              style={{ backgroundColor: item.color ?? category.color }}
+                              aria-hidden="true"
+                            />
+                            <strong>{item.name}</strong>
+                          </div>
+                          <span className="mono-num">{item.value}</span>
+                        </div>
+                      ))}
+                    </div>
                   )}
-                </svg>
-              </div>
 
-              {isNewBest && <span className="new-best-badge">New Personal Best</span>}
-              <h3 className="summary-heading">Session Complete</h3>
+                  <div className="summary-stats-grid">
+                    <div className="summary-stat-box">
+                      <span>{result.summaryStatLabel}</span>
+                      <strong className="mono-num">{result.summaryStatValue}</strong>
+                    </div>
+                    <div className="summary-stat-box">
+                      <span>Match Time</span>
+                      <strong className="mono-num">{result.durationSec}s</strong>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div
+                    className="summary-crest-wrap"
+                    style={{ ['--cat-color' as string]: category.color }}
+                    aria-hidden="true"
+                  >
+                    <svg viewBox="0 0 96 96" className="summary-crest-svg">
+                      <circle
+                        cx="48"
+                        cy="48"
+                        r="40"
+                        fill="none"
+                        stroke={category.color}
+                        strokeOpacity="0.18"
+                        strokeWidth="2"
+                        strokeDasharray="4 5"
+                      />
+                      <circle
+                        cx="48"
+                        cy="48"
+                        r="30"
+                        fill={`var(--cat-${game.category}-stage)`}
+                        stroke={category.color}
+                        strokeWidth="2.5"
+                      />
+                      {isNewBest ? (
+                        <path
+                          d="M48 27L52.8 40.2L66 45L52.8 49.8L48 63L43.2 49.8L30 45L43.2 40.2L48 27Z"
+                          fill="#D97706"
+                          className="crest-pop"
+                        />
+                      ) : (
+                        <path
+                          d="M36 48.5L44.5 57L61 39.5"
+                          fill="none"
+                          stroke={category.color}
+                          strokeWidth="4.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="crest-check"
+                        />
+                      )}
+                    </svg>
+                  </div>
 
-              <div className="summary-score-hero">
-                <span className="summary-score-label">{category.name} Brain Score</span>
-                <strong className="summary-score-num mono-num" style={{ color: catTextColor }}>
-                  {result.normalizedScore}
-                </strong>
-                <span className="summary-score-scale">out of 1000</span>
-              </div>
+                  {isNewBest && <span className="new-best-badge">New Personal Best</span>}
+                  <h3 className="summary-heading">Session Complete</h3>
 
-              <div className="summary-stats-grid">
-                <div className="summary-stat-box">
-                  <span>Accuracy</span>
-                  <strong className="mono-num">{result.accuracy}%</strong>
-                </div>
-                <div className="summary-stat-box">
-                  <span>Best Streak</span>
-                  <strong className="mono-num">{result.bestStreak}</strong>
-                </div>
-                <div className="summary-stat-box">
-                  <span>{result.summaryStatLabel}</span>
-                  <strong className="mono-num">{result.summaryStatValue}</strong>
-                </div>
-                <div className="summary-stat-box">
-                  <span>Raw Points</span>
-                  <strong className="mono-num">{result.rawScore}</strong>
-                </div>
-              </div>
+                  <div className="summary-score-hero">
+                    <span className="summary-score-label">{category.name} Brain Score</span>
+                    <strong className="summary-score-num mono-num" style={{ color: catTextColor }}>
+                      {result.normalizedScore}
+                    </strong>
+                    <span className="summary-score-scale">out of 1000</span>
+                  </div>
+
+                  <div className="summary-stats-grid">
+                    <div className="summary-stat-box">
+                      <span>Accuracy</span>
+                      <strong className="mono-num">{result.accuracy}%</strong>
+                    </div>
+                    <div className="summary-stat-box">
+                      <span>Best Streak</span>
+                      <strong className="mono-num">{result.bestStreak}</strong>
+                    </div>
+                    <div className="summary-stat-box">
+                      <span>{result.summaryStatLabel}</span>
+                      <strong className="mono-num">{result.summaryStatValue}</strong>
+                    </div>
+                    <div className="summary-stat-box">
+                      <span>Raw Points</span>
+                      <strong className="mono-num">{result.rawScore}</strong>
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="summary-actions">
                 {isDaily && nextDailyMeta && (
@@ -398,11 +537,7 @@ export function GameModal({
                 )}
 
                 <div className="summary-actions-row">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleStart}
-                  >
+                  <button type="button" className="btn btn-secondary" onClick={handleStart}>
                     <RotateCcw size={16} aria-hidden="true" />
                     Play Again
                   </button>
@@ -424,8 +559,14 @@ export function GameModal({
             aria-labelledby="quit-dialog-title"
           >
             <div className="confirm-box">
-              <h4 id="quit-dialog-title">Leave current session?</h4>
-              <p>Your progress in this round will not be saved to today&apos;s score.</p>
+              <h4 id="quit-dialog-title">
+                {isParty ? 'Leave current party match?' : 'Leave current session?'}
+              </h4>
+              <p>
+                {isParty
+                  ? 'Current match progress will be reset.'
+                  : "Your progress in this round will not be saved to today's score."}
+              </p>
               <div className="confirm-actions">
                 <button
                   type="button"
