@@ -32,6 +32,15 @@ export function makePartyPlayers(count: number): PartyPlayer[] {
   return PARTY_ROSTERS[clamped];
 }
 
+const AI_ROSTER: PartyPlayer[] = [
+  PARTY_PALETTE[0],
+  { id: 1, name: 'AI Bot', short: 'AI', color: '#DB2777' },
+];
+
+export function makeTwoPlayerRoster(isAi: boolean): PartyPlayer[] {
+  return isAi ? AI_ROSTER : TWO_PLAYERS;
+}
+
 export function buildPartyResult(params: {
   headline: string;
   standings: PartyStandingItem[];
@@ -39,6 +48,7 @@ export function buildPartyResult(params: {
   durationSec: number;
   summaryStatLabel: string;
   summaryStatValue: string;
+  winnerIndex?: 0 | 1 | 'draw';
 }): GameResultPayload {
   return {
     rawScore: 0,
@@ -51,6 +61,7 @@ export function buildPartyResult(params: {
     summaryStatValue: params.summaryStatValue,
     partyHeadline: params.headline,
     partyStandings: params.standings,
+    partyWinnerIndex: params.winnerIndex,
   };
 }
 
@@ -58,13 +69,15 @@ export function rankScoresHeadline(
   players: PartyPlayer[],
   scores: number[],
   unit = 'pts',
-): { headline: string; standings: PartyStandingItem[] } {
+): { headline: string; standings: PartyStandingItem[]; winnerIndex: 0 | 1 | 'draw' } {
   const maxScore = Math.max(...scores);
   const winners = players.filter((_, i) => scores[i] === maxScore);
   const headline =
     winners.length > 1
       ? `Tie: ${winners.map((w) => w.name).join(' & ')}!`
       : `${winners[0].name} Wins!`;
+  const winnerIndex: 0 | 1 | 'draw' =
+    winners.length > 1 ? 'draw' : scores[0] >= scores[1] ? 0 : 1;
 
   const standings: PartyStandingItem[] = players
     .map((p, idx) => ({
@@ -77,5 +90,5 @@ export function rankScoresHeadline(
     .sort((a, b) => b._score - a._score)
     .map(({ name, value, color, isWinner }) => ({ name, value, color, isWinner }));
 
-  return { headline, standings };
+  return { headline, standings, winnerIndex };
 }

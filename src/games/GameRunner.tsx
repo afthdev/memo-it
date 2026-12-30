@@ -92,7 +92,23 @@ import { ShapeSliceGame } from './spatial/ShapeSliceGame';
 import { SymmetryMirrorGame } from './spatial/SymmetryMirrorGame';
 import { TangramFitGame } from './spatial/TangramFitGame';
 
-// Party Local Multiplayer Games (13 — Unscored, For Fun Only)
+// Almanac Zen Puzzles (13)
+import { AlmanacAtomsGame } from './almanac/AlmanacAtomsGame';
+import { AlmanacBridgesGame } from './almanac/AlmanacBridgesGame';
+import { AlmanacKamiGame } from './almanac/AlmanacKamiGame';
+import { AlmanacKingsGame } from './almanac/AlmanacKingsGame';
+import { AlmanacLitsGame } from './almanac/AlmanacLitsGame';
+import { AlmanacMamboGame } from './almanac/AlmanacMamboGame';
+import { AlmanacMosaicGame } from './almanac/AlmanacMosaicGame';
+import { AlmanacPipesGame } from './almanac/AlmanacPipesGame';
+import { AlmanacPlatesGame } from './almanac/AlmanacPlatesGame';
+import { AlmanacSetsGame } from './almanac/AlmanacSetsGame';
+import { AlmanacShikakuGame } from './almanac/AlmanacShikakuGame';
+import { AlmanacSnapGame } from './almanac/AlmanacSnapGame';
+import { AlmanacTowerGame } from './almanac/AlmanacTowerGame';
+
+// Party Local Multiplayer Games (20 — Unscored, For Fun Only)
+import { PartyAirHockeyGame } from './party/PartyAirHockeyGame';
 import { PartyBluffDiceGame } from './party/PartyBluffDiceGame';
 import { PartyColorSlapGame } from './party/PartyColorSlapGame';
 import { PartyConnectFourGame } from './party/PartyConnectFourGame';
@@ -102,9 +118,15 @@ import { PartyImpostorGame } from './party/PartyImpostorGame';
 import { PartyMathClashGame } from './party/PartyMathClashGame';
 import { PartyMemoryDuelGame } from './party/PartyMemoryDuelGame';
 import { PartyNimStonesGame } from './party/PartyNimStonesGame';
+import { PartyPenaltyKicksGame } from './party/PartyPenaltyKicksGame';
+import { PartyPingPongGame } from './party/PartyPingPongGame';
 import { PartyReactionDuelGame } from './party/PartyReactionDuelGame';
+import { PartySnakesGame } from './party/PartySnakesGame';
+import { PartySpinnerWarGame } from './party/PartySpinnerWarGame';
+import { PartySumoGame } from './party/PartySumoGame';
 import { PartyTabooClueGame } from './party/PartyTabooClueGame';
 import { PartyTugOfWarGame } from './party/PartyTugOfWarGame';
+import { PartyUltimateTttGame } from './party/PartyUltimateTttGame';
 import { PartyWavelengthGame } from './party/PartyWavelengthGame';
 
 interface GameRunnerProps extends ActiveGameProps {
@@ -301,7 +323,35 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
     case 'area-judge':
       return <AreaJudgeGame {...props} />;
 
-    // Party — Local Multiplayer, Unscored (13)
+    // Almanac Zen Puzzles (13)
+    case 'almanac-kings':
+      return <AlmanacKingsGame {...props} />;
+    case 'almanac-mambo':
+      return <AlmanacMamboGame {...props} />;
+    case 'almanac-tower':
+      return <AlmanacTowerGame {...props} />;
+    case 'almanac-shikaku':
+      return <AlmanacShikakuGame {...props} />;
+    case 'almanac-lits':
+      return <AlmanacLitsGame {...props} />;
+    case 'almanac-mosaic':
+      return <AlmanacMosaicGame {...props} />;
+    case 'almanac-pipes':
+      return <AlmanacPipesGame {...props} />;
+    case 'almanac-sets':
+      return <AlmanacSetsGame {...props} />;
+    case 'almanac-kami':
+      return <AlmanacKamiGame {...props} />;
+    case 'almanac-plates':
+      return <AlmanacPlatesGame {...props} />;
+    case 'almanac-bridges':
+      return <AlmanacBridgesGame {...props} />;
+    case 'almanac-atoms':
+      return <AlmanacAtomsGame {...props} />;
+    case 'almanac-snap':
+      return <AlmanacSnapGame {...props} />;
+
+    // Party — Local Multiplayer, Unscored (20)
     case 'party-reaction-duel':
       return <PartyReactionDuelGame {...props} />;
     case 'party-tug-of-war':
@@ -328,5 +378,19 @@ export function GameRunner({ gameId, ...props }: GameRunnerProps) {
       return <PartyNimStonesGame {...props} />;
     case 'party-bluff-dice':
       return <PartyBluffDiceGame {...props} />;
+    case 'party-air-hockey':
+      return <PartyAirHockeyGame {...props} />;
+    case 'party-ping-pong':
+      return <PartyPingPongGame {...props} />;
+    case 'party-spinner-war':
+      return <PartySpinnerWarGame {...props} />;
+    case 'party-sumo':
+      return <PartySumoGame {...props} />;
+    case 'party-penalty-kicks':
+      return <PartyPenaltyKicksGame {...props} />;
+    case 'party-snakes':
+      return <PartySnakesGame {...props} />;
+    case 'party-ultimate-ttt':
+      return <PartyUltimateTttGame {...props} />;
   }
 }

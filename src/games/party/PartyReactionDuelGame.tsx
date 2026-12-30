@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sound } from '../../lib/sound';
 import type { ActiveGameProps } from '../types';
-import { buildPartyResult, rankScoresHeadline, TWO_PLAYERS } from './partyUtils';
+import { buildPartyResult, makeTwoPlayerRoster, rankScoresHeadline } from './partyUtils';
 
 type SignalPhase = 'ready' | 'wait' | 'decoy' | 'go' | 'result';
 
-export function PartyReactionDuelGame({ difficulty, onComplete, onHudChange }: ActiveGameProps) {
+export function PartyReactionDuelGame({
+  difficulty,
+  opponentMode = '2p',
+  faceToFace = false,
+  onComplete,
+  onHudChange,
+}: ActiveGameProps) {
+  const isAi = opponentMode === 'ai';
   const targetWins = difficulty === 'casual' ? 3 : difficulty === 'intense' ? 7 : 5;
-  const players = TWO_PLAYERS;
+  const players = makeTwoPlayerRoster(isAi);
   const startTimeRef = useRef(Date.now());
   const goTimeRef = useRef(0);
   const finishedRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+  const aiTimerRef = useRef<number | null>(null);
 
   const [scores, setScores] = useState<[number, number]>([0, 0]);
   const [phase, setPhase] = useState<SignalPhase>('wait');
@@ -61,6 +69,7 @@ export function PartyReactionDuelGame({ difficulty, onComplete, onHudChange }: A
     scheduleNextSignal();
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (aiTimerRef.current) window.clearTimeout(aiTimerRef.current);
     };
   }, [scheduleNextSignal]);
 
@@ -82,6 +91,7 @@ export function PartyReactionDuelGame({ difficulty, onComplete, onHudChange }: A
       if (curPhase === 'result' || curPhase === 'ready') return;
 
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (aiTimerRef.current) window.clearTimeout(aiTimerRef.current);
       const otherIdx: 0 | 1 = playerIdx === 0 ? 1 : 0;
       let winnerIdx: 0 | 1 = playerIdx;
       let msg = '';
@@ -107,7 +117,7 @@ export function PartyReactionDuelGame({ difficulty, onComplete, onHudChange }: A
         finishedRef.current = true;
         window.setTimeout(() => {
           sound.complete();
-          const { headline, standings } = rankScoresHeadline(players, nextScores, 'wins');
+          const { headline, standings, winnerIndex } = rankScoresHeadline(players, nextScores, 'wins');
           onComplete(
             buildPartyResult({
               headline,
@@ -116,6 +126,7 @@ export function PartyReactionDuelGame({ difficulty, onComplete, onHudChange }: A
               durationSec: Math.round((Date.now() - startTimeRef.current) / 1000),
               summaryStatLabel: 'Final Score',
               summaryStatValue: `${nextScores[0]} – ${nextScores[1]}`,
+              winnerIndex,
             }),
           );
         }, 750);
@@ -128,15 +139,29 @@ export function PartyReactionDuelGame({ difficulty, onComplete, onHudChange }: A
   );
 
   useEffect(() => {
+    if (!isAi || phase !== 'go' || finishedRef.current) return;
+    const baseMs = difficulty === 'casual' ? 420 : difficulty === 'intense' ? 235 : 315;
+    const jitter = Math.floor(Math.random() * 140);
+    aiTimerRef.current = window.setTimeout(() => {
+      if (phaseRef.current === 'go' && !finishedRef.current) {
+        handleSlam(1);
+      }
+    }, baseMs + jitter);
+    return () => {
+      if (aiTimerRef.current) window.clearTimeout(aiTimerRef.current);
+    };
+  }, [difficulty, handleSlam, isAi, phase]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
       const k = e.key.toLowerCase();
       if (k === 'a') handleSlam(0);
-      else if (k === 'l') handleSlam(1);
+      else if (k === 'l' && !isAi) handleSlam(1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleSlam]);
+  }, [handleSlam, isAi]);
 
   const beaconColor =
     phase === 'go' ? '#15803D' : phase === 'decoy' ? '#DC2626' : '#D97706';
@@ -156,7 +181,7 @@ export function PartyReactionDuelGame({ difficulty, onComplete, onHudChange }: A
       <div className="party-split-arena">
         <button
           type="button"
-          className="party-battle-pad"
+          className={`party-battle-pad ${faceToFace && !isAi ? 'flip-180' : ''}`}
           style={{ ['--pad-color' as string]: players[0].color }}
           onClick={() => handleSlam(0)}
         >
@@ -179,11 +204,14 @@ export function PartyReactionDuelGame({ difficulty, onComplete, onHudChange }: A
         <button
           type="button"
           className="party-battle-pad"
-          style={{ ['--pad-color' as string]: players[1].color }}
+          style={{ ['--pad-color' as string]: players[1].color, opacity: isAi ? 0.72 : 1 }}
+          disabled={isAi}
           onClick={() => handleSlam(1)}
         >
-          <span className="party-pad-tag">PLAYER 2 · KEY [L]</span>
-          <strong>TAP TO SLAM</strong>
+          <span className="party-pad-tag">
+            {isAi ? 'AI BOT · AUTO REFLEX' : 'PLAYER 2 · KEY [L]'}
+          </span>
+          <strong>{isAi ? 'AI READY' : 'TAP TO SLAM'}</strong>
         </button>
       </div>
     </div>

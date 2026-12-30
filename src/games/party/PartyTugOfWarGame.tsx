@@ -76,7 +76,7 @@ export function PartyTugOfWarGame({ difficulty, onComplete, onHudChange }: Activ
             setBetweenRounds(`${players[winner].name} takes the match!`);
             window.setTimeout(() => {
               sound.complete();
-              const { headline, standings } = rankScoresHeadline(players, nextWins, 'rounds');
+              const { headline, standings, winnerIndex } = rankScoresHeadline(players, nextWins, 'rounds');
               onComplete(
                 buildPartyResult({
                   headline,
@@ -85,6 +85,7 @@ export function PartyTugOfWarGame({ difficulty, onComplete, onHudChange }: Activ
                   durationSec: Math.round((Date.now() - startTimeRef.current) / 1000),
                   summaryStatLabel: 'Rounds Won',
                   summaryStatValue: `${nextWins[0]} – ${nextWins[1]}`,
+                  winnerIndex,
                 }),
               );
             }, 800);

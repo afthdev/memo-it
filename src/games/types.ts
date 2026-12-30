@@ -1,4 +1,4 @@
-import type { Difficulty, GameResultPayload } from '../types/brain';
+import type { Difficulty, GameResultPayload, OpponentMode } from '../types/brain';
 
 export interface GameHudState {
   score: number;
@@ -12,6 +12,8 @@ export interface GameHudState {
 
 export interface ActiveGameProps {
   difficulty: Difficulty;
+  opponentMode?: OpponentMode;
+  faceToFace?: boolean;
   onComplete: (result: GameResultPayload) => void;
   onHudChange: (hud: GameHudState) => void;
 }

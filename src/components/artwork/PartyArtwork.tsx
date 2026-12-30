@@ -13,7 +13,14 @@ export type PartyGameId =
   | 'party-taboo-clue'
   | 'party-color-slap'
   | 'party-nim-stones'
-  | 'party-bluff-dice';
+  | 'party-bluff-dice'
+  | 'party-air-hockey'
+  | 'party-ping-pong'
+  | 'party-spinner-war'
+  | 'party-sumo'
+  | 'party-penalty-kicks'
+  | 'party-snakes'
+  | 'party-ultimate-ttt';
 
 export function renderPartyArtwork(gameId: PartyGameId, className = ''): ReactElement {
   const cls = `game-art-svg ${className}`;
@@ -179,6 +186,91 @@ export function renderPartyArtwork(gameId: PartyGameId, className = ''): ReactEl
             <circle cx="116" cy="34" r="4" fill="#DB2777" />
             <circle cx="96" cy="54" r="4" fill="#DB2777" />
             <circle cx="116" cy="54" r="4" fill="#DB2777" />
+          </g>
+        </svg>
+      );
+
+    case 'party-air-hockey':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          <rect x="24" y="14" width="112" height="64" rx="12" fill="#0F172A" stroke="#334155" strokeWidth="2.5" />
+          <line x1="80" y1="14" x2="80" y2="78" stroke="#64748B" strokeWidth="1.6" strokeDasharray="4 4" />
+          <circle cx="80" cy="46" r="14" fill="none" stroke="#64748B" strokeWidth="1.5" />
+          <circle cx="48" cy="46" r="12" fill="#3F51B5" stroke="#FFFFFF" strokeWidth="2.2" />
+          <circle cx="112" cy="46" r="12" fill="#DB2777" stroke="#FFFFFF" strokeWidth="2.2" />
+          <circle cx="78" cy="36" r="7" fill="#F59E0B" className="art-pulse-core" />
+        </svg>
+      );
+
+    case 'party-ping-pong':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          <rect x="24" y="14" width="112" height="64" rx="10" fill="#0B3B2E" stroke="#15803D" strokeWidth="2" />
+          <line x1="80" y1="14" x2="80" y2="78" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="2" strokeDasharray="4 4" />
+          <rect x="34" y="28" width="9" height="32" rx="4.5" fill="#3F51B5" />
+          <rect x="117" y="34" width="9" height="32" rx="4.5" fill="#DB2777" />
+          <circle cx="82" cy="44" r="6" fill="#FEF08A" className="art-float-slow" />
+        </svg>
+      );
+
+    case 'party-spinner-war':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          <circle cx="80" cy="46" r="34" fill="#1E293B" stroke="#F59E0B" strokeWidth="3" />
+          <g className="art-float-slow">
+            <circle cx="64" cy="44" r="13" fill="#3F51B5" stroke="#FFFFFF" strokeWidth="2" />
+            <circle cx="64" cy="44" r="4" fill="#FEF08A" />
+          </g>
+          <circle cx="96" cy="48" r="13" fill="#DB2777" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="96" cy="48" r="4" fill="#FEF08A" />
+          <path d="M77 38 L83 46 L76 53" fill="none" stroke="#FEF08A" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'party-sumo':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          <circle cx="80" cy="46" r="34" fill="#E7D8C3" stroke="#92400E" strokeWidth="4" />
+          <circle cx="63" cy="46" r="15" fill="#3F51B5" stroke="#FFFFFF" strokeWidth="2.2" />
+          <circle cx="97" cy="46" r="15" fill="#DB2777" stroke="#FFFFFF" strokeWidth="2.2" />
+          <circle cx="80" cy="46" r="5" fill="#F59E0B" className="art-pulse-core" />
+        </svg>
+      );
+
+    case 'party-penalty-kicks':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          <rect x="26" y="14" width="108" height="52" rx="5" fill="#15803D" fillOpacity="0.18" stroke="#15803D" strokeWidth="3.2" />
+          <line x1="62" y1="14" x2="62" y2="66" stroke="#15803D" strokeOpacity="0.25" strokeWidth="1.5" />
+          <line x1="98" y1="14" x2="98" y2="66" stroke="#15803D" strokeOpacity="0.25" strokeWidth="1.5" />
+          <circle cx="110" cy="30" r="9" fill="#DB2777" fillOpacity="0.85" />
+          <circle cx="52" cy="34" r="9" fill="#FFFFFF" stroke="#181715" strokeWidth="2.2" className="art-float-slow" />
+          <rect x="20" y="66" width="120" height="14" rx="4" fill="#15803D" />
+        </svg>
+      );
+
+    case 'party-snakes':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          <rect x="24" y="14" width="112" height="64" rx="10" fill="#0F172A" />
+          <polyline points="38,62 38,34 68,34" fill="none" stroke="#3F51B5" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points="122,30 122,58 92,58" fill="none" stroke="#DB2777" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="80" cy="46" r="6" fill="#F59E0B" className="art-pulse-core" />
+        </svg>
+      );
+
+    case 'party-ultimate-ttt':
+      return (
+        <svg viewBox="0 0 160 92" className={cls} aria-hidden="true">
+          <g transform="translate(46 12)">
+            <rect x="0" y="0" width="68" height="68" rx="8" fill="var(--bg-card)" stroke="#DB2777" strokeWidth="2" />
+            <line x1="22.6" y1="4" x2="22.6" y2="64" stroke="var(--border-strong)" strokeWidth="2" />
+            <line x1="45.3" y1="4" x2="45.3" y2="64" stroke="var(--border-strong)" strokeWidth="2" />
+            <line x1="4" y1="22.6" x2="64" y2="22.6" stroke="var(--border-strong)" strokeWidth="2" />
+            <line x1="4" y1="45.3" x2="64" y2="45.3" stroke="var(--border-strong)" strokeWidth="2" />
+            <text x="11" y="16" textAnchor="middle" fill="#3F51B5" fontSize="14" fontWeight="900">X</text>
+            <text x="34" y="39" textAnchor="middle" fill="#DB2777" fontSize="14" fontWeight="900" className="art-pulse-core">O</text>
+            <text x="56" y="61" textAnchor="middle" fill="#3F51B5" fontSize="14" fontWeight="900">X</text>
           </g>
         </svg>
       );

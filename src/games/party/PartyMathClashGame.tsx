@@ -86,7 +86,7 @@ export function PartyMathClashGame({ difficulty, onComplete, onHudChange }: Acti
           finishedRef.current = true;
           window.setTimeout(() => {
             sound.complete();
-            const { headline, standings } = rankScoresHeadline(players, nextScores, 'pts');
+            const { headline, standings, winnerIndex } = rankScoresHeadline(players, nextScores, 'pts');
             onComplete(
               buildPartyResult({
                 headline,
@@ -95,6 +95,7 @@ export function PartyMathClashGame({ difficulty, onComplete, onHudChange }: Acti
                 durationSec: Math.round((Date.now() - startTimeRef.current) / 1000),
                 summaryStatLabel: 'Final Score',
                 summaryStatValue: `${nextScores[0]} – ${nextScores[1]}`,
+                winnerIndex,
               }),
             );
           }, 680);

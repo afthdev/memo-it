@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
+  Bot,
   CheckCircle2,
   Flame,
+  FlipVertical2,
   Heart,
   PartyPopper,
   Play,
@@ -18,9 +21,18 @@ import { CATEGORIES, GAMES_BY_ID } from '../data/categories';
 import { GameRunner } from '../games/GameRunner';
 import type { GameHudState } from '../games/types';
 import { sound } from '../lib/sound';
-import type { Difficulty, GameId, GameResultPayload } from '../types/brain';
+import type { Difficulty, GameId, GameResultPayload, OpponentMode } from '../types/brain';
 import { CategoryIcon } from './CategoryIcon';
 import { GameArtwork } from './GameArtwork';
+
+export interface CupSessionState {
+  gameIds: GameId[];
+  currentIndex: number;
+  scores: [number, number];
+  opponentMode: OpponentMode;
+  faceToFace: boolean;
+  matchHistory: { gameId: GameId; winner: 0 | 1 | 'draw' }[];
+}
 
 interface GameModalProps {
   gameId: GameId;
@@ -29,6 +41,7 @@ interface GameModalProps {
   categoryScoreBefore: number;
   soundEnabled: boolean;
   nextDailyGameId: GameId | null;
+  cupSession?: CupSessionState | null;
   onToggleSound: () => void;
   onFinishSession: (
     gameId: GameId,
@@ -37,6 +50,7 @@ interface GameModalProps {
     result: GameResultPayload,
   ) => void;
   onNextDailyGame: (nextId: GameId) => void;
+  onNextCupMatch?: () => void;
   onClose: () => void;
 }
 
@@ -58,18 +72,27 @@ export function GameModal({
   categoryScoreBefore,
   soundEnabled,
   nextDailyGameId,
+  cupSession = null,
   onToggleSound,
   onFinishSession,
   onNextDailyGame,
+  onNextCupMatch,
   onClose,
 }: GameModalProps) {
   const game = GAMES_BY_ID[gameId];
   const category = CATEGORIES[game.category];
   const isParty = !category.countsForBrainScore;
+  const isAlmanac = game.collection === 'almanac';
   const catTextColor = `var(--cat-${game.category}-text)`;
 
   const [stage, setStage] = useState<ModalStage>('intro');
   const [difficulty, setDifficulty] = useState<Difficulty>('standard');
+  const [opponentMode, setOpponentMode] = useState<OpponentMode>(
+    cupSession ? cupSession.opponentMode : '2p',
+  );
+  const [faceToFace, setFaceToFace] = useState<boolean>(
+    cupSession ? cupSession.faceToFace : false,
+  );
   const [runKey, setRunKey] = useState(0);
   const [confirmExit, setConfirmExit] = useState(false);
   const [result, setResult] = useState<GameResultPayload | null>(null);
@@ -79,6 +102,17 @@ export function GameModal({
     progressLabel: 'Ready',
     progressPercent: 0,
   });
+
+  const isInCup = Boolean(cupSession);
+  const cupHasMore =
+    cupSession !== null && cupSession.currentIndex < cupSession.gameIds.length - 1;
+  const nextCupMeta =
+    cupSession && cupHasMore ? GAMES_BY_ID[cupSession.gameIds[cupSession.currentIndex + 1]] : null;
+  const cupFinished =
+    cupSession !== null &&
+    stage === 'summary' &&
+    cupSession.currentIndex >= cupSession.gameIds.length - 1;
+  const p2Label = (cupSession ? cupSession.opponentMode : opponentMode) === 'ai' ? 'AI Bot' : 'Player 2';
 
   const modalShellRef = useRef<HTMLDivElement | null>(null);
 
@@ -194,6 +228,11 @@ export function GameModal({
                 {category.name}
               </span>
               {isDaily && !isParty && <span className="daily-tag">Daily</span>}
+              {isAlmanac && (
+                <span className="almanac-badge">
+                  <BookOpen size={12} aria-hidden="true" /> Almanac · Zen
+                </span>
+              )}
               {isParty && (
                 <span className="party-unscored-pill">
                   <Sparkles size={12} aria-hidden="true" /> Just for Fun
@@ -227,6 +266,20 @@ export function GameModal({
             </button>
           </div>
         </header>
+
+        {/* Live 2-Player Cup Series Banner */}
+        {cupSession && (
+          <div className="cup-hud-strip" role="status">
+            <span className="cup-hud-title">
+              <Trophy size={14} color="#D97706" aria-hidden="true" />
+              2-Player Cup · Match {cupSession.currentIndex + 1}/{cupSession.gameIds.length}
+            </span>
+            <span className="cup-hud-score mono-num">
+              P1 {cupSession.scores[0]} – {cupSession.scores[1]}{' '}
+              {cupSession.opponentMode === 'ai' ? 'AI' : 'P2'}
+            </span>
+          </div>
+        )}
 
         {/* Live HUD during play */}
         {stage === 'playing' && (
@@ -365,6 +418,46 @@ export function GameModal({
                 </div>
               </div>
 
+              {/* 2 Player Games: 1P vs AI Bot + Face-to-Face 180° Split-Screen toggles */}
+              {isParty && game.supportsAi && !isInCup && (
+                <div className="difficulty-picker">
+                  <span className="difficulty-label">Opponent</span>
+                  <div className="segmented-control" role="group" aria-label="Opponent mode">
+                    <button
+                      type="button"
+                      className={`seg-btn ${opponentMode === '2p' ? 'seg-btn-active' : ''}`}
+                      aria-pressed={opponentMode === '2p'}
+                      onClick={() => setOpponentMode('2p')}
+                    >
+                      <Users size={13} aria-hidden="true" /> 2 Players
+                    </button>
+                    <button
+                      type="button"
+                      className={`seg-btn ${opponentMode === 'ai' ? 'seg-btn-active' : ''}`}
+                      aria-pressed={opponentMode === 'ai'}
+                      onClick={() => setOpponentMode('ai')}
+                    >
+                      <Bot size={13} aria-hidden="true" /> 1P vs AI
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {isParty && game.playMode === 'split-screen' && opponentMode === '2p' && !isInCup && (
+                <button
+                  type="button"
+                  className={`f2f-toggle-btn ${faceToFace ? 'f2f-toggle-active' : ''}`}
+                  aria-pressed={faceToFace}
+                  onClick={() => setFaceToFace((v) => !v)}
+                >
+                  <FlipVertical2 size={15} aria-hidden="true" />
+                  <span>
+                    Face-to-Face Table Mode (Flip P1 180°):{' '}
+                    <strong>{faceToFace ? 'On' : 'Off'}</strong>
+                  </span>
+                </button>
+              )}
+
               <p className="intro-hint">{game.scoringHint}</p>
 
               <button
@@ -383,6 +476,8 @@ export function GameModal({
               key={`${gameId}-${runKey}`}
               gameId={gameId}
               difficulty={difficulty}
+              opponentMode={cupSession ? cupSession.opponentMode : opponentMode}
+              faceToFace={cupSession ? cupSession.faceToFace : faceToFace}
               onComplete={handleComplete}
               onHudChange={handleHudChange}
             />
@@ -445,6 +540,44 @@ export function GameModal({
                       <strong className="mono-num">{result.durationSec}s</strong>
                     </div>
                   </div>
+
+                  {cupSession && (
+                    <div className="cup-summary-box">
+                      <span className="cup-summary-kicker">
+                        <Trophy size={14} color="#D97706" aria-hidden="true" />{' '}
+                        {cupFinished ? '2-Player Cup Final Trophy' : 'Cup Series Standings'}
+                      </span>
+                      <strong className="cup-summary-headline">
+                        {cupFinished
+                          ? cupSession.scores[0] > cupSession.scores[1]
+                            ? 'Player 1 Wins the Cup!'
+                            : cupSession.scores[1] > cupSession.scores[0]
+                              ? `${p2Label} Wins the Cup!`
+                              : 'Cup Ends in a Championship Draw!'
+                          : `Player 1 ${cupSession.scores[0]} – ${cupSession.scores[1]} ${p2Label}`}
+                      </strong>
+                      <div className="cup-match-dots">
+                        {cupSession.gameIds.map((gid, i) => {
+                          const hist = cupSession.matchHistory[i];
+                          return (
+                            <span
+                              key={`${gid}-${i}`}
+                              className={`cup-match-chip ${hist ? 'cup-match-chip-done' : ''}`}
+                            >
+                              {i + 1}. {GAMES_BY_ID[gid].title}
+                              {hist
+                                ? hist.winner === 'draw'
+                                  ? ' (Tie)'
+                                  : hist.winner === 0
+                                    ? ' (P1)'
+                                    : ` (${cupSession.opponentMode === 'ai' ? 'AI' : 'P2'})`
+                                : ''}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : (
                 <>
@@ -525,6 +658,17 @@ export function GameModal({
               )}
 
               <div className="summary-actions">
+                {cupSession && nextCupMeta && onNextCupMatch && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-lg btn-block"
+                    onClick={onNextCupMatch}
+                  >
+                    Next Cup Match: {nextCupMeta.title}
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </button>
+                )}
+
                 {isDaily && nextDailyMeta && (
                   <button
                     type="button"
@@ -537,12 +681,14 @@ export function GameModal({
                 )}
 
                 <div className="summary-actions-row">
-                  <button type="button" className="btn btn-secondary" onClick={handleStart}>
-                    <RotateCcw size={16} aria-hidden="true" />
-                    Play Again
-                  </button>
+                  {!cupSession && (
+                    <button type="button" className="btn btn-secondary" onClick={handleStart}>
+                      <RotateCcw size={16} aria-hidden="true" />
+                      Play Again
+                    </button>
+                  )}
                   <button type="button" className="btn btn-ghost" onClick={onClose}>
-                    Back to Hub
+                    {cupFinished ? 'Finish Cup' : 'Back to Hub'}
                   </button>
                 </div>
               </div>

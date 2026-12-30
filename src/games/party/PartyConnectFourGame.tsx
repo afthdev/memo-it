@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { sound } from '../../lib/sound';
 import type { ActiveGameProps } from '../types';
-import { buildPartyResult, TWO_PLAYERS } from './partyUtils';
+import { buildPartyResult, makeTwoPlayerRoster } from './partyUtils';
 
 const ROWS = 6;
 const COLS = 7;
@@ -32,8 +32,14 @@ function findFour(board: (number | null)[][]): [number, number][] | null {
   return null;
 }
 
-export function PartyConnectFourGame({ onComplete, onHudChange }: ActiveGameProps) {
-  const players = TWO_PLAYERS;
+export function PartyConnectFourGame({
+  difficulty,
+  opponentMode = '2p',
+  onComplete,
+  onHudChange,
+}: ActiveGameProps) {
+  const isAi = opponentMode === 'ai';
+  const players = makeTwoPlayerRoster(isAi);
   const startTimeRef = useRef(Date.now());
   const finishedRef = useRef(false);
 
@@ -54,7 +60,7 @@ export function PartyConnectFourGame({ onComplete, onHudChange }: ActiveGameProp
     });
   }, [moves, turn, players, onHudChange]);
 
-  const dropInColumn = (col: number) => {
+  const dropInColumn = useCallback((col: number) => {
     if (finishedRef.current || winCells) return;
     let targetRow = -1;
     for (let r = ROWS - 1; r >= 0; r -= 1) {
@@ -90,6 +96,7 @@ export function PartyConnectFourGame({ onComplete, onHudChange }: ActiveGameProp
             durationSec: Math.round((Date.now() - startTimeRef.current) / 1000),
             summaryStatLabel: 'Moves Played',
             summaryStatValue: `${nextMoves}`,
+            winnerIndex: turn,
           }),
         );
       }, 900);
@@ -108,6 +115,7 @@ export function PartyConnectFourGame({ onComplete, onHudChange }: ActiveGameProp
             durationSec: Math.round((Date.now() - startTimeRef.current) / 1000),
             summaryStatLabel: 'Board Full',
             summaryStatValue: `${nextMoves} discs`,
+            winnerIndex: 'draw',
           }),
         );
       }, 650);
@@ -115,7 +123,52 @@ export function PartyConnectFourGame({ onComplete, onHudChange }: ActiveGameProp
     }
 
     setTurn(turn === 0 ? 1 : 0);
-  };
+  }, [board, moves, onComplete, players, turn, winCells]);
+
+  // Smart Connect-4 AI Bot (wins immediately, blocks 3-in-a-row, favors center columns)
+  useEffect(() => {
+    if (!isAi || turn !== 1 || winCells || finishedRef.current) return;
+    const timer = window.setTimeout(() => {
+      const openCols = Array.from({ length: COLS }, (_, c) => c).filter((c) => board[0][c] === null);
+      if (openCols.length === 0) return;
+
+      const tryDrop = (col: number, p: 0 | 1) => {
+        const copy = board.map((r) => [...r]);
+        for (let r = ROWS - 1; r >= 0; r -= 1) {
+          if (copy[r][col] === null) {
+            copy[r][col] = p;
+            return copy;
+          }
+        }
+        return null;
+      };
+
+      // 1. Take winning drop
+      for (const c of openCols) {
+        const sim = tryDrop(c, 1);
+        if (sim && findFour(sim)) {
+          dropInColumn(c);
+          return;
+        }
+      }
+      // 2. Block player's immediate winning drop
+      if (difficulty !== 'casual' || Math.random() < 0.65) {
+        for (const c of openCols) {
+          const sim = tryDrop(c, 0);
+          if (sim && findFour(sim)) {
+            dropInColumn(c);
+            return;
+          }
+        }
+      }
+      // 3. Center preference with slight randomness
+      const ranked = [...openCols].sort(
+        (a, b) => Math.abs(a - 3) - Math.abs(b - 3) + (Math.random() - 0.5) * 1.4,
+      );
+      dropInColumn(ranked[0]);
+    }, 440);
+    return () => window.clearTimeout(timer);
+  }, [board, difficulty, dropInColumn, isAi, turn, winCells]);
 
   const winSet = new Set((winCells ?? []).map(([r, c]) => `${r}-${c}`));
   const activePlayer = players[turn];
@@ -154,7 +207,7 @@ export function PartyConnectFourGame({ onComplete, onHudChange }: ActiveGameProp
               type="button"
               className="connect4-col"
               onClick={() => dropInColumn(c)}
-              disabled={full || Boolean(winCells)}
+              disabled={full || Boolean(winCells) || (isAi && turn === 1)}
               aria-label={`Drop disc in column ${c + 1}`}
             >
               {Array.from({ length: ROWS }, (_, r) => {

@@ -50,7 +50,7 @@ export type GameId =
   | 'number-cancel'
   | 'split-watch'
   | 'trail-switch'
-  // Logic (13)
+  // Logic (13 + 8 Almanac = 21)
   | 'pattern-sequence'
   | 'rule-switch'
   | 'matrix-logic'
@@ -64,6 +64,21 @@ export type GameId =
   | 'mini-sudoku'
   | 'order-clues'
   | 'set-finder'
+  | 'almanac-kings'
+  | 'almanac-mambo'
+  | 'almanac-tower'
+  | 'almanac-lits'
+  | 'almanac-mosaic'
+  | 'almanac-bridges'
+  | 'almanac-atoms'
+  | 'almanac-sets'
+  // Focus Almanac (1)
+  | 'almanac-snap'
+  // Spatial Almanac (4)
+  | 'almanac-shikaku'
+  | 'almanac-pipes'
+  | 'almanac-kami'
+  | 'almanac-plates'
   // Speed (12)
   | 'flash-reflex'
   | 'symbol-sprint'
@@ -104,7 +119,7 @@ export type GameId =
   | 'embedded-shape'
   | 'path-compass'
   | 'area-judge'
-  // Party — Local Multiplayer, Unscored (13)
+  // Party — Local Multiplayer, Unscored (20)
   | 'party-reaction-duel'
   | 'party-tug-of-war'
   | 'party-hot-potato'
@@ -117,13 +132,24 @@ export type GameId =
   | 'party-taboo-clue'
   | 'party-color-slap'
   | 'party-nim-stones'
-  | 'party-bluff-dice';
+  | 'party-bluff-dice'
+  | 'party-air-hockey'
+  | 'party-ping-pong'
+  | 'party-spinner-war'
+  | 'party-sumo'
+  | 'party-penalty-kicks'
+  | 'party-snakes'
+  | 'party-ultimate-ttt';
 
 export type Difficulty = 'casual' | 'standard' | 'intense';
 
 export type ThemeMode = 'dark' | 'light';
 
 export type PartyPlayMode = 'split-screen' | 'shared-board' | 'pass-and-play';
+
+export type GameCollection = 'almanac' | 'two-player';
+
+export type OpponentMode = '2p' | 'ai';
 
 export interface CategoryMeta {
   id: CategoryId;
@@ -148,6 +174,10 @@ export interface GameMeta {
   scoringHint: string;
   playersLabel?: string;
   playMode?: PartyPlayMode;
+  collection?: GameCollection;
+  supportsAi?: boolean;
+  cupEligible?: boolean;
+  zenFriendly?: boolean;
 }
 
 export interface PartyStandingItem {
@@ -168,6 +198,7 @@ export interface GameResultPayload {
   summaryStatValue: string;
   partyHeadline?: string;
   partyStandings?: PartyStandingItem[];
+  partyWinnerIndex?: 0 | 1 | 'draw';
 }
 
 export interface GameSession extends GameResultPayload {

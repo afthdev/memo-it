@@ -13,7 +13,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { BrandMark } from './components/BrandMark';
-import { GameModal } from './components/GameModal';
+import { GameModal, type CupSessionState } from './components/GameModal';
 import { CATEGORIES, GAMES_BY_ID, isBrainCategory } from './data/categories';
 import {
   buildDailyGraphSeries,
@@ -32,7 +32,13 @@ import {
   recordCompletedSession,
   saveStore,
 } from './lib/storage';
-import type { BrainStoreData, Difficulty, GameId, GameResultPayload } from './types/brain';
+import type {
+  BrainStoreData,
+  Difficulty,
+  GameId,
+  GameResultPayload,
+  OpponentMode,
+} from './types/brain';
 import { DailyView } from './views/DailyView';
 import { GamesView } from './views/GamesView';
 import { ProfileView } from './views/ProfileView';
@@ -51,6 +57,7 @@ export function App() {
   const [activeGame, setActiveGame] = useState<{ gameId: GameId; isDaily: boolean } | null>(
     null,
   );
+  const [cupSession, setCupSession] = useState<CupSessionState | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
@@ -135,11 +142,41 @@ export function App() {
   const handleLaunchGame = useCallback((gameId: GameId, isDaily: boolean) => {
     lastFocusedRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setCupSession(null);
     setActiveGame({ gameId, isDaily });
+  }, []);
+
+  const handleStartCup = useCallback(
+    (config: { gameIds: GameId[]; opponentMode: OpponentMode; faceToFace: boolean }) => {
+      if (config.gameIds.length === 0) return;
+      lastFocusedRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setCupSession({
+        gameIds: config.gameIds,
+        currentIndex: 0,
+        scores: [0, 0],
+        opponentMode: config.opponentMode,
+        faceToFace: config.faceToFace,
+        matchHistory: [],
+      });
+      setActiveGame({ gameId: config.gameIds[0], isDaily: false });
+    },
+    [],
+  );
+
+  const handleAdvanceCup = useCallback(() => {
+    setCupSession((prev) => {
+      if (!prev) return null;
+      const nextIndex = prev.currentIndex + 1;
+      if (nextIndex >= prev.gameIds.length) return prev;
+      setActiveGame({ gameId: prev.gameIds[nextIndex], isDaily: false });
+      return { ...prev, currentIndex: nextIndex };
+    });
   }, []);
 
   const handleCloseGame = useCallback(() => {
     setActiveGame(null);
+    setCupSession(null);
     window.requestAnimationFrame(() => {
       lastFocusedRef.current?.focus();
     });
@@ -155,6 +192,20 @@ export function App() {
       const meta = GAMES_BY_ID[gameId];
       // Party games are local fun only and never count toward Brain Score or daily workouts.
       if (!CATEGORIES[meta.category].countsForBrainScore) {
+        setCupSession((prev) => {
+          if (!prev || prev.gameIds[prev.currentIndex] !== gameId) return prev;
+          if (prev.matchHistory.length > prev.currentIndex) return prev;
+          const winner: 0 | 1 | 'draw' = result.partyWinnerIndex ?? 'draw';
+          const nextScores: [number, number] = [
+            prev.scores[0] + (winner === 0 ? 1 : 0),
+            prev.scores[1] + (winner === 1 ? 1 : 0),
+          ];
+          return {
+            ...prev,
+            scores: nextScores,
+            matchHistory: [...prev.matchHistory, { gameId, winner }],
+          };
+        });
         return;
       }
       setStore((prev) => {
@@ -361,6 +412,7 @@ export function App() {
             personalBests={personalBests}
             todayWorkoutIds={todayRecord.workoutGameIds}
             onLaunchGame={handleLaunchGame}
+            onStartCup={handleStartCup}
           />
         )}
 
@@ -413,7 +465,7 @@ export function App() {
       {/* Active Game Arena Modal */}
       {activeGame && (
         <GameModal
-          key={activeGame.gameId}
+          key={`${activeGame.gameId}-${cupSession ? cupSession.currentIndex : 'solo'}`}
           gameId={activeGame.gameId}
           isDaily={activeGame.isDaily}
           personalBest={personalBests[activeGame.gameId] ?? 0}
@@ -423,11 +475,13 @@ export function App() {
           })()}
           soundEnabled={store.profile.soundEnabled}
           nextDailyGameId={nextDailyGameId}
+          cupSession={cupSession}
           onToggleSound={() =>
             handleUpdateProfile({ soundEnabled: !store.profile.soundEnabled })
           }
           onFinishSession={handleFinishSession}
           onNextDailyGame={(nextId) => setActiveGame({ gameId: nextId, isDaily: true })}
+          onNextCupMatch={handleAdvanceCup}
           onClose={handleCloseGame}
         />
       )}

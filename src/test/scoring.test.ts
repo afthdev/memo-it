@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALMANAC_GAMES,
   BRAIN_CATEGORY_IDS,
   CATEGORIES,
   CATEGORY_IDS,
+  CUP_ELIGIBLE_GAMES,
   GAMES,
   GAMES_BY_ID,
+  TWO_PLAYER_GAMES,
 } from '../data/categories';
 import {
   buildDailyGraphSeries,
@@ -24,21 +27,24 @@ import {
 } from '../lib/storage';
 import type { CategoryId } from '../types/brain';
 
-describe('Memo-It 100-game catalog & daily workout generation', () => {
-  it('provides exactly 100 games fairly distributed across all 8 genres (12-13 per genre)', () => {
-    expect(GAMES).toHaveLength(100);
+describe('Memo-It 120-game catalog (incl. 13 Almanac & 20 Party), daily workouts & Cup eligibility', () => {
+  it('provides 120 games across all 8 genres including all 13 Almanac puzzles and 7 new 2-Player duels', () => {
+    expect(GAMES).toHaveLength(120);
     expect(CATEGORY_IDS).toHaveLength(8);
     expect(BRAIN_CATEGORY_IDS).toHaveLength(7);
+    expect(ALMANAC_GAMES).toHaveLength(13);
+    expect(TWO_PLAYER_GAMES).toHaveLength(7);
+    expect(CUP_ELIGIBLE_GAMES.length).toBeGreaterThanOrEqual(11);
 
     const expectedCounts: Record<CategoryId, number> = {
       memory: 13,
       math: 12,
-      focus: 12,
-      logic: 13,
+      focus: 13,
+      logic: 21,
       speed: 12,
       language: 12,
-      spatial: 13,
-      party: 13,
+      spatial: 17,
+      party: 20,
     };
 
     for (const cat of CATEGORY_IDS) {
@@ -46,7 +52,9 @@ describe('Memo-It 100-game catalog & daily workout generation', () => {
       expect(count).toBe(expectedCounts[cat]);
     }
 
-    // Verify Spatial & Visual is scored, while Party is explicitly unscored
+    // All 13 Almanac puzzles are scored cognitive domains; all 20 Party games remain unscored
+    expect(ALMANAC_GAMES.every((g) => CATEGORIES[g.category].countsForBrainScore)).toBe(true);
+    expect(TWO_PLAYER_GAMES.every((g) => !CATEGORIES[g.category].countsForBrainScore && g.supportsAi)).toBe(true);
     expect(CATEGORIES.spatial.countsForBrainScore).toBe(true);
     expect(CATEGORIES.party.countsForBrainScore).toBe(false);
   });

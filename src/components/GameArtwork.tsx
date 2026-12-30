@@ -1,4 +1,5 @@
 import type { GameId } from '../types/brain';
+import { renderAlmanacArtwork, type AlmanacGameId } from './artwork/AlmanacArtwork';
 import {
   renderExtraCognitiveArtwork,
   type ExtraCognitiveGameId,
@@ -1028,7 +1029,7 @@ export function GameArtwork({ gameId, className = '' }: GameArtworkProps) {
     case 'area-judge':
       return renderSpatialArtwork(gameId as SpatialGameId, className);
 
-    // Party Local Multiplayer (13)
+    // Party Local Multiplayer (20)
     case 'party-reaction-duel':
     case 'party-tug-of-war':
     case 'party-hot-potato':
@@ -1042,7 +1043,30 @@ export function GameArtwork({ gameId, className = '' }: GameArtworkProps) {
     case 'party-color-slap':
     case 'party-nim-stones':
     case 'party-bluff-dice':
+    case 'party-air-hockey':
+    case 'party-ping-pong':
+    case 'party-spinner-war':
+    case 'party-sumo':
+    case 'party-penalty-kicks':
+    case 'party-snakes':
+    case 'party-ultimate-ttt':
       return renderPartyArtwork(gameId as PartyGameId, className);
+
+    // Almanac Zen Puzzles (13)
+    case 'almanac-kings':
+    case 'almanac-mambo':
+    case 'almanac-tower':
+    case 'almanac-shikaku':
+    case 'almanac-lits':
+    case 'almanac-mosaic':
+    case 'almanac-pipes':
+    case 'almanac-sets':
+    case 'almanac-kami':
+    case 'almanac-plates':
+    case 'almanac-bridges':
+    case 'almanac-atoms':
+    case 'almanac-snap':
+      return renderAlmanacArtwork(gameId as AlmanacGameId, className);
 
     // Expanded Cognitive Domains (32)
     case 'word-recall':
